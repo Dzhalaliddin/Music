@@ -51,11 +51,13 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
   <p><button id="play" class="pr" aria-label="Включить или выключить">▶</button></p>
   <p><button id="dis">👎 Не нравится</button></p>
   <div id="q"></div>
+  <p class="mu" id="saved"></p>
   <p class="mu" id="vol"></p><button id="exit">Выйти</button><audio id="audio"></audio>
 </div>
 <div id="admin" hidden>
   <div class="box"><button class="pr" id="own">Включить у себя</button> <button id="exit2">Выйти</button></div>
   <h2>Сейчас в залах</h2><p id="filters"></p><div id="list"></div>
+  <h2>Песни по расписанию</h2><div class="box"><input type="time" id="stime" class="sel"><select id="ssong" aria-label="Песня"></select><select id="sloc" aria-label="Где"></select><button id="sadd" class="pr">Добавить</button><div id="sched"></div></div>
   <h2>Просят убрать</h2><div class="box" id="marks"></div>
   <h2>Отчёт в Excel</h2><div class="box"><select id="rloc" aria-label="Локация отчёта"></select><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc" class="pr">Скачать</button></div>
 </div>
@@ -71,9 +73,46 @@ if(!dev){dev=Date.now()+'-'+Math.random().toString(36).slice(2);try{localStorage
 for(const k in LOCS)$('loc').add(new Option(LOCS[k],k));
 try{$('loc').value=localStorage.getItem('loc')||'air1'}catch(e){}
 
+let netdown=false,have=new Set(),saving=false,sending=false;
+const db=new Promise((ok,no)=>{const r=indexedDB.open('sandyq',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const idb=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('songs',mode),q=fn(t.objectStore('songs'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=no})};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function count(){$('saved').textContent='Без интернета доступно: '+songs.filter(x=>have.has(x.id)).length+' из '+songs.length}
+async function saveAll(){
+  if(saving)return;saving=true;
+  try{
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+    for(const x of songs){
+      if($('player').hidden||netdown)break;
+      if(x.off||have.has(x.id))continue;
+      await song(x.id);count();
+    }
+  }finally{saving=false}
+}
+async function flush(){
+  if(sending)return;sending=true;
+  const key='log_'+loc;
+  try{
+    let q=read(key,[]);
+    while(q.length){await me('logPlay',q[0].n,q[0].t);q=read(key,[]).slice(1);write(key,q)}
+  }catch(e){}
+  sending=false;
+}
+function log(n){write('log_'+loc,read('log_'+loc,[]).concat({n,t:Date.now()}).slice(-2000));flush()}
+function fill(){
+  const names=[...new Set(songs.map(x=>x.pl).filter(Boolean))];
+  if(!names.includes(S.pl))S.pl='';
+  $('pl').textContent='';$('pl').add(new Option('Все песни',''));
+  names.forEach(n=>$('pl').add(new Option(n,n)));
+  $('pl').value=S.pl;$('pl').hidden=!names.length;ready=null;draw();count();
+}
 async function api(fn,...args){
-  const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});
-  return r.json();
+  try{
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});
+    const d=await r.json();netdown=false;return d;
+  }catch(e){netdown=true;throw e}
 }
 const me=(fn,...a)=>api(fn,loc,pass,dev,...a);
 function show(id){
@@ -86,11 +125,46 @@ function out(text){
   $('audio').pause();$('audio').removeAttribute('src');now='';ready=null;
   show('login');$('err').textContent=text;
 }
-let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0;
+let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0,plan=[],fired={},lock=null,sched=[];
+const almaty=o=>new Date().toLocaleString('sv-SE',Object.assign({timeZone:'Asia/Almaty'},o));
+setInterval(()=>{
+  if(busy||$('player').hidden||$('audio').paused)return;
+  const t=almaty({hour:'2-digit',minute:'2-digit'}),day=almaty({dateStyle:'short'});
+  for(const x of plan){
+    const key=day+t+x.name,s=songs.find(y=>y.name===x.name&&!y.off);
+    if(x.time===t&&s&&!fired[key]){fired[key]=1;playAt(s.id);break}
+  }
+},5000);
+async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('audio').paused)awake()});
+function drawSchedule(){
+  $('sched').textContent='';
+  sched.sort((a,b)=>a.time.localeCompare(b.time)).forEach((x,n)=>{
+    const r=el('div','',$('sched'));r.className='row';
+    el('span',x.time+' · '+x.name+' · '+(x.loc?LOCS[x.loc]:'все локации'),r);
+    el('button','Удалить',r).onclick=()=>saveSchedule(sched.filter((y,m)=>m!==n));
+  });
+}
+async function saveSchedule(list){
+  try{await api('setSchedule',pass,list);sched=list;drawSchedule()}
+  catch(e){alert('Не сохранилось, попробуйте ещё раз')}
+}
+async function loadSchedule(){
+  const all=await api('getSongs','admin',pass,dev);
+  $('ssong').textContent='';
+  [...new Set(all.filter(x=>!x.off).map(x=>x.name))].sort().forEach(n=>$('ssong').add(new Option(n,n)));
+  $('sloc').textContent='';$('sloc').add(new Option('Все локации',''));
+  for(const k in LOCS)if(k!=='admin')$('sloc').add(new Option(LOCS[k],k));
+  sched=await api('getSchedule','admin',pass,dev);drawSchedule();
+}
+$('sadd').onclick=()=>{
+  if(!$('stime').value||!$('ssong').value)return alert('Укажите время и песню');
+  saveSchedule(sched.concat({time:$('stime').value,name:$('ssong').value,loc:$('sloc').value}));
+};
 const save=()=>{try{localStorage.setItem('state_'+loc,JSON.stringify(S))}catch(e){}};
 const by=id=>songs.find(x=>x.id===id);
 function queue(){
-  const ok=new Set(songs.filter(x=>!x.off&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
+  const ok=new Set(songs.filter(x=>!x.off&&(!netdown||have.has(x.id))&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
   let q=(S.qs[S.pl]||[]).filter(id=>ok.has(id)&&id!==S.cur);
   if(!q.length)q=[...ok].filter(id=>id!==S.cur||ok.size===1).sort(()=>Math.random()-.5);
   return S.qs[S.pl]=q;
@@ -106,12 +180,12 @@ function draw(){
 }
 async function loadList(){
   songs=await me('getSongs');
-  const names=[...new Set(songs.map(x=>x.pl).filter(Boolean))];
-  if(!names.includes(S.pl))S.pl='';
-  $('pl').textContent='';$('pl').add(new Option('Все песни',''));
-  names.forEach(n=>$('pl').add(new Option(n,n)));
-  $('pl').value=S.pl;$('pl').hidden=!names.length;ready=null;draw();
+  plan=await me('getSchedule');
+  fill();
+  write('offline_'+loc,{pass,name:$('place').textContent,volume:Math.round($('audio').volume*100),songs,plan});
+  saveAll();
 }
+async function localSongs(){try{have=new Set(await idb('readonly',s=>s.getAllKeys()))}catch(e){}}
 async function startPlayer(){
   try{
     const r=await me('login');
@@ -121,10 +195,19 @@ async function startPlayer(){
     S={pl:'',qs:{},cur:'',pos:0};
     try{S=JSON.parse(localStorage.getItem('state_'+loc))||S}catch(e){}
     $('title').textContent='Загружаем песни…';
+    await localSongs();
     await loadList();
     $('title').textContent='Нажмите ▶';
     ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);beat();
   }catch(e){
+    const o=read('offline_'+loc);
+    if(o&&o.pass===pass){
+      await localSongs();netdown=true;
+      show('player');$('place').textContent=o.name;volume(o.volume);
+      S=read('state_'+loc,S);songs=o.songs;plan=o.plan;fill();
+      $('title').textContent='Нет интернета. Нажмите ▶';
+      clearInterval(timer);timer=setInterval(beat,10000);return;
+    }
     $('err').textContent='Нет связи, пробуем снова…';
     retry=setTimeout(startPlayer,10000);
   }
@@ -135,10 +218,16 @@ async function beat(){
     if(!r.ok)return out('Доступ отключён, войдите снова');
     volume(r.volume);
     if(ver!==undefined&&r.ver!==ver)await loadList();
-    ver=r.ver;
+    ver=r.ver;flush();saveAll();
   }catch(e){}
 }
-const song=id=>me('getAudio',id).catch(()=>null);
+async function song(id){
+  if(!id)return null;
+  try{const c=await idb('readonly',s=>s.get(id));if(c)return c}catch(e){}
+  const d=await me('getAudio',id).catch(()=>null);
+  if(d)try{await idb('readwrite',s=>s.put(d,id));have.add(id)}catch(e){}
+  return d;
+}
 async function playAt(id,pos=0){
   if(busy||!id)return;
   busy=true;clearTimeout(retry);$('title').textContent='Загрузка…';
@@ -147,14 +236,14 @@ async function playAt(id,pos=0){
   if($('player').hidden)return;
   if(!d){
     $('title').textContent='Нет связи, пробуем снова…';
-    retry=setTimeout(()=>playAt(id,pos),10000);return;
+    retry=setTimeout(()=>netdown&&have.size?nextSong():playAt(id,pos),5000);return;
   }
   S.cur=id;S.pos=pos;now=by(id)?by(id).name:'';$('title').textContent=now;
   const a=$('audio');
   a.src='data:audio/mpeg;base64,'+d;
   a.onloadedmetadata=()=>{a.currentTime=pos};
   a.play().catch(()=>$('title').textContent='Нажмите ▶ ещё раз');
-  if(!pos)me('logPlay',now).catch(()=>{});
+  if(!pos)log(now);
   draw();save();
   const n=queue()[0];
   song(n).then(x=>ready={id:n,d:x});
@@ -180,9 +269,15 @@ function cards(){
       label.textContent='Громкость: '+x.volume+'%';
       v.oninput=()=>label.textContent='Громкость: '+v.value+'%';
       v.onchange=()=>api('setVolume',pass,x.loc,v.value);
-      if(x.loc!=='admin')el('button','Отвязать устройство',c).onclick=()=>{
-        if(confirm('Отвязать устройство: '+x.name+'?'))api('unbind',pass,x.loc);
-      };
+      if(x.loc!=='admin'){
+        const u=el('button','Отвязать устройство',c);
+        u.onclick=async()=>{
+          u.disabled=true;u.textContent='Отвязываем…';
+          try{await api('unbind',pass,x.loc);u.textContent='✅ Отвязано'}
+          catch(e){u.textContent='Ошибка, нажмите ещё раз'}
+          setTimeout(()=>{u.disabled=false;u.textContent='Отвязать устройство'},4000);
+        };
+      }
     }
     c.className=x.song?'loc live':'loc';
     c.hidden=view!=='all'&&state(x)!==view;
@@ -202,7 +297,7 @@ async function report(){
   let d;
   try{d=await api('getStatus',pass)}catch(e){$('err').textContent='Нет связи';return}
   if(!d)return out('Неверный пароль');
-  if($('player').hidden){show('admin');status=d;cards();if(ticks++%6===0)asks().catch(()=>{})}
+  if($('player').hidden){show('admin');status=d;cards();if(!ticks)loadSchedule().catch(()=>{});if(ticks++%6===0)asks().catch(()=>{})}
 }
 $('enter').onclick=()=>{
   loc=$('loc').value;pass=$('pass').value.trim();$('err').textContent='Проверка…';
@@ -215,7 +310,7 @@ $('pass').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
 $('own').onclick=()=>{clearInterval(atimer);startPlayer()};
 $('exit').onclick=$('exit2').onclick=()=>{
   clearTimeout(retry);
-  try{localStorage.removeItem('pass')}catch(e){}
+  try{localStorage.removeItem('pass');localStorage.removeItem('offline_'+loc)}catch(e){}
   out('');
 };
 $('play').onclick=()=>{
@@ -228,8 +323,8 @@ $('dis').onclick=async()=>{
   const x=by(S.cur);if(!x)return;
   try{await me('ask',x.name);x.asked=true;draw()}catch(e){alert('Нет связи, нажмите ещё раз')}
 };
-$('audio').onplay=()=>{setTimeout(beat,500);$('play').textContent='⏸';$('player').classList.add('on')};
-$('audio').onpause=()=>{setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
+$('audio').onplay=()=>{awake();setTimeout(beat,500);$('play').textContent='⏸';$('player').classList.add('on')};
+$('audio').onpause=()=>{if(lock)lock.release().catch(()=>{});setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
 $('audio').ontimeupdate=()=>{
   const a=$('audio');$('bar').value=a.currentTime/a.duration||0;
   if(a.currentTime){S.pos=a.currentTime;if(Date.now()-saved>5000){saved=Date.now();save()}}
