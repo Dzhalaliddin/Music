@@ -30,7 +30,7 @@ progress{width:100%;height:4px;accent-color:var(--ac)}
 .loc.live{border-color:var(--ac);box-shadow:0 0 24px rgba(255,106,46,.3)}
 .loc input{width:100%;accent-color:var(--ac)}.loc button{padding:6px 14px;font-size:13px}
 table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padding:9px 6px;border-bottom:1px solid var(--ln)}
-#q{max-height:320px;overflow:auto;text-align:left}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px;overflow-wrap:anywhere}.row button,.sel{padding:5px 12px}.act{background:var(--ac);color:#fff}
+#q{max-height:320px;overflow:auto;text-align:left}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px;overflow-wrap:anywhere}.row button,.sel{padding:5px 12px}#filters button{padding:7px 14px;margin:3px}button:disabled{opacity:.6;cursor:default}.act{background:var(--ac);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
 </style></head><body>
 <canvas id="em"></canvas>
@@ -48,24 +48,24 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
   <div class="disc"></div>
   <div id="title">Нажмите ▶</div>
   <progress id="bar" value="0" max="1"></progress>
-  <p><button id="play" class="pr" aria-label="Играть или пауза">▶</button><button id="skip">Дальше</button></p>
-  <p><button id="like">👍 Нравится</button> <button id="dis">👎 Убрать</button></p>
-  <h2>Дальше играет</h2><div id="q"></div>
+  <p><button id="play" class="pr" aria-label="Включить или выключить">▶</button></p>
+  <p><button id="dis">👎 Не нравится</button></p>
+  <div id="q"></div>
   <p class="mu" id="vol"></p><button id="exit">Выйти</button><audio id="audio"></audio>
 </div>
 <div id="admin" hidden>
   <div class="box"><button class="pr" id="own">Включить у себя</button> <button id="exit2">Выйти</button></div>
-  <h2>Сейчас в залах</h2><div id="list"></div>
-  <h2>Часы музыки</h2><div class="box"><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc">Показать</button><table id="hours"></table></div>
-  <h2>Оценки локаций</h2><div class="box" id="marks"></div>
-  <h2>Сколько раз играли</h2><div class="box"><table id="stats"></table></div>
+  <h2>Сейчас в залах</h2><p id="filters"></p><div id="list"></div>
+  <h2>Просят убрать</h2><div class="box" id="marks"></div>
+  <h2>Отчёт в Excel</h2><div class="box"><select id="rloc" aria-label="Локация отчёта"></select><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc" class="pr">Скачать</button></div>
 </div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxNeNP1nMAOXNOa4ZMt6Epl0LG2Bk-qC9VyF-xoXU7y80wv3ueAcu6tv6O3NBwuMNlI/exec';
 const LOCS={air1:'Тары Аэропорт, внутренний рейс',air2:'Тары Аэропорт, международный рейс',charyn:'Тары Чарын',kainar:'Тары Кайнар',ayusai:'Тары Аюсай',semey:'Тары Семей',kolsai:'Тары Кольсай',saraishyk:'Тары Сарайшык',abylaikhan:'Тары Абылайхана',taraz:'Тары Тараз',turkistan:'Тары Туркестан',europa:'Тары Европа Сити',burabai:'Тары Бурабай',kutarys:'Тары Кутарыс',dendro:'Тары Дендро',shopan:'Кафе Шопан',admin:'Администратор'};
 const $=id=>document.getElementById(id);
-let loc,pass,dev,songs=[],i=0,busy=false,now='',ready=null,timer,atimer;
+let loc,pass,dev,songs=[],i=0,busy=false,now='',ready=null,timer,atimer,ver,view='all',status=[],ticks=0;
 try{dev=localStorage.getItem('device')}catch(e){}
 if(!dev){dev=Date.now()+'-'+Math.random().toString(36).slice(2);try{localStorage.setItem('device',dev)}catch(e){}}
 for(const k in LOCS)$('loc').add(new Option(LOCS[k],k));
@@ -86,32 +86,31 @@ function out(text){
   $('audio').pause();$('audio').removeAttribute('src');now='';ready=null;
   show('login');$('err').textContent=text;
 }
-let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0,listTimer;
+let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0;
 const save=()=>{try{localStorage.setItem('state_'+loc,JSON.stringify(S))}catch(e){}};
 const by=id=>songs.find(x=>x.id===id);
-const pool=()=>songs.filter(x=>x.r!==-1&&(!S.pl||x.pl===S.pl));
 function queue(){
-  const ok=new Set(pool().map(x=>x.id));
+  const ok=new Set(songs.filter(x=>!x.off&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
   let q=(S.qs[S.pl]||[]).filter(id=>ok.has(id)&&id!==S.cur);
   if(!q.length)q=[...ok].filter(id=>id!==S.cur||ok.size===1).sort(()=>Math.random()-.5);
   return S.qs[S.pl]=q;
 }
 function draw(){
   const s=by(S.cur);
-  $('like').className=s&&s.r===1?'act':'';
+  $('dis').disabled=!s||s.asked;
+  $('dis').textContent=s&&s.asked?'Отправлено админу':'👎 Не нравится';
   $('q').textContent='';
-  const row=(x,label,fn)=>{const r=el('div','',$('q'));r.className='row';el('span',x.name,r);el('button',label,r).onclick=fn};
-  queue().slice(0,15).forEach(id=>row(by(id),'▶',()=>playAt(id)));
-  songs.filter(x=>x.r===-1).forEach(x=>row(x,'Вернуть',()=>mark(x,0)));
+  const asked=songs.filter(x=>x.asked);
+  if(asked.length)el('h2','Просили убрать',$('q'));
+  asked.forEach(x=>{const r=el('div','',$('q'));r.className='row';el('span',x.name,r);el('span',x.off?'✅ убрана':'⏳ ждёт админа',r)});
 }
-function mark(x,v){x.r=v;me('rate',x.id,v).catch(()=>{});draw();save()}
 async function loadList(){
   songs=await me('getSongs');
   const names=[...new Set(songs.map(x=>x.pl).filter(Boolean))];
   if(!names.includes(S.pl))S.pl='';
   $('pl').textContent='';$('pl').add(new Option('Все песни',''));
   names.forEach(n=>$('pl').add(new Option(n,n)));
-  $('pl').value=S.pl;draw();
+  $('pl').value=S.pl;$('pl').hidden=!names.length;ready=null;draw();
 }
 async function startPlayer(){
   try{
@@ -123,9 +122,8 @@ async function startPlayer(){
     try{S=JSON.parse(localStorage.getItem('state_'+loc))||S}catch(e){}
     $('title').textContent='Загружаем песни…';
     await loadList();
-    $('title').textContent=by(S.cur)?'Продолжить: '+by(S.cur).name:'Нажмите ▶';
-    clearInterval(timer);timer=setInterval(beat,30000);
-    clearInterval(listTimer);listTimer=setInterval(()=>loadList().catch(()=>{}),600000);
+    $('title').textContent='Нажмите ▶';
+    ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);beat();
   }catch(e){
     $('err').textContent='Нет связи, пробуем снова…';
     retry=setTimeout(startPlayer,10000);
@@ -136,6 +134,8 @@ async function beat(){
     const r=await me('ping',$('audio').paused?'':now);
     if(!r.ok)return out('Доступ отключён, войдите снова');
     volume(r.volume);
+    if(ver!==undefined&&r.ver!==ver)await loadList();
+    ver=r.ver;
   }catch(e){}
 }
 const song=id=>me('getAudio',id).catch(()=>null);
@@ -161,64 +161,91 @@ async function playAt(id,pos=0){
 }
 const nextSong=()=>playAt(queue()[0]);
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+const state=x=>x.song?'play':x.seen?'stop':'lost';
+function cards(){
+  const names={all:'Все',play:'🟢 Играет',stop:'🔴 Не играет',lost:'🟡 Нет связи'};
+  $('filters').textContent='';
+  for(const k in names){
+    const n=status.filter(x=>k==='all'||state(x)===k).length;
+    const b=el('button',names[k]+' '+n,$('filters'));b.className=view===k?'act':'';
+    b.onclick=()=>{view=k;cards()};
+  }
+  status.forEach(x=>{
+    let c=$('c_'+x.loc);
+    if(!c){
+      c=el('div','',$('list'));c.id='c_'+x.loc;
+      el('b',x.name,c);el('div','',c).className='mu';
+      const label=el('div','',c),v=el('input','',c);
+      v.type='range';v.min=0;v.max=100;v.value=x.volume;v.setAttribute('aria-label','Громкость');
+      label.textContent='Громкость: '+x.volume+'%';
+      v.oninput=()=>label.textContent='Громкость: '+v.value+'%';
+      v.onchange=()=>api('setVolume',pass,x.loc,v.value);
+      if(x.loc!=='admin')el('button','Отвязать устройство',c).onclick=()=>{
+        if(confirm('Отвязать устройство: '+x.name+'?'))api('unbind',pass,x.loc);
+      };
+    }
+    c.className=x.song?'loc live':'loc';
+    c.hidden=view!=='all'&&state(x)!==view;
+    c.children[1].textContent=x.song?'♪ '+x.song:x.seen?'не играет':'нет связи';
+  });
+}
+async function asks(){
+  const d=await api('getAsks',pass);
+  if(!d)return;
+  $('marks').textContent=d.length?'':'Просьб пока нет';
+  d.forEach(m=>{const r=el('div','',$('marks'));r.className='row';
+    el('span',m.name+(m.locs.length?' — '+m.locs.join(', '):''),r);
+    el('button',m.off?'Вернуть':'Убрать везде',r).onclick=()=>api('setOff',pass,m.name,!m.off).then(asks);
+  });
+}
 async function report(){
   let d;
-  try{d=await api('getReport',pass)}catch(e){$('err').textContent='Нет связи';return}
+  try{d=await api('getStatus',pass)}catch(e){$('err').textContent='Нет связи';return}
   if(!d)return out('Неверный пароль');
-  if($('player').hidden)show('admin');
-  $('list').textContent='';
-  d.list.forEach(x=>{
-    const c=el('div','',$('list'));c.className=x.song?'loc live':'loc';
-    el('b',x.name,c);el('div',x.song?'♪ '+x.song:'не играет',c).className='mu';
-    const v=el('input','',c);v.type='range';v.value=x.volume;v.setAttribute('aria-label','Громкость');
-    v.onchange=()=>api('setVolume',pass,x.loc,v.value);
-    if(x.loc!=='admin')el('button','Отвязать устройство',c).onclick=()=>{
-      if(confirm('Отвязать устройство: '+x.name+'?'))api('unbind',pass,x.loc).then(report);
-    };
-  });
-  $('marks').textContent=d.marks.length?'':'Оценок пока нет';
-  d.marks.forEach(m=>{const r=el('div','',$('marks'));r.className='row';
-    el('span',m.name+'  👍 '+m.like+'  👎 '+m.dislike,r);
-    el('button',m.off?'Вернуть всем':'Убрать везде',r).onclick=()=>api('setOff',pass,m.name,!m.off).then(report);
-  });
-  $('stats').textContent='';
-  [['Локация','Песня','Раз']].concat(d.stats).forEach(s=>{const tr=el('tr','',$('stats'));s.forEach(t=>el('td',t,tr))});
+  if($('player').hidden){show('admin');status=d;cards();if(ticks++%6===0)asks().catch(()=>{})}
 }
 $('enter').onclick=()=>{
   loc=$('loc').value;pass=$('pass').value.trim();$('err').textContent='Проверка…';
   try{localStorage.setItem('loc',loc)}catch(e){}
   if(loc!=='admin')return startPlayer();
-  report();clearInterval(atimer);
-  atimer=setInterval(()=>{if(!$('admin').hidden)report()},30000);
+  ticks=0;report();clearInterval(atimer);
+  atimer=setInterval(()=>{if(!$('admin').hidden)report()},10000);
 };
 $('pass').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
 $('own').onclick=()=>{clearInterval(atimer);startPlayer()};
 $('exit').onclick=$('exit2').onclick=()=>{
-  clearTimeout(retry);clearInterval(listTimer);
+  clearTimeout(retry);
   try{localStorage.removeItem('pass')}catch(e){}
   out('');
 };
 $('play').onclick=()=>{
   const a=$('audio');
   if(a.getAttribute('src'))return a.paused?a.play():a.pause();
-  by(S.cur)&&by(S.cur).r!==-1?playAt(S.cur,S.pos):nextSong();
+  by(S.cur)&&!by(S.cur).off?playAt(S.cur,S.pos):nextSong();
 };
-$('skip').onclick=nextSong;
-$('pl').onchange=()=>{S.pl=$('pl').value;ready=null;draw();save();nextSong()};
-$('like').onclick=()=>{const x=by(S.cur);if(x)mark(x,x.r===1?0:1)};
-$('dis').onclick=()=>{const x=by(S.cur);if(x){mark(x,-1);nextSong()}};
-$('audio').onplay=()=>{$('play').textContent='⏸';$('player').classList.add('on')};
-$('audio').onpause=()=>{$('play').textContent='▶';$('player').classList.remove('on');save()};
+$('pl').onchange=()=>{S.pl=$('pl').value;ready=null;save()};
+$('dis').onclick=async()=>{
+  const x=by(S.cur);if(!x)return;
+  try{await me('ask',x.name);x.asked=true;draw()}catch(e){alert('Нет связи, нажмите ещё раз')}
+};
+$('audio').onplay=()=>{setTimeout(beat,500);$('play').textContent='⏸';$('player').classList.add('on')};
+$('audio').onpause=()=>{setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
 $('audio').ontimeupdate=()=>{
   const a=$('audio');$('bar').value=a.currentTime/a.duration||0;
   if(a.currentTime){S.pos=a.currentTime;if(Date.now()-saved>5000){saved=Date.now();save()}}
 };
 $('audio').onended=()=>{S.pos=0;nextSong()};
 $('from').value=$('to').value=new Date().toLocaleDateString('sv');
+$('rloc').add(new Option('Все локации',''));
+for(const k in LOCS)$('rloc').add(new Option(LOCS[k],k));
 $('calc').onclick=async()=>{
-  const d=await api('getTime',pass,$('from').value,$('to').value);
-  $('hours').textContent='';
-  (d||[]).forEach(x=>{const tr=el('tr','',$('hours'));el('td',x[0],tr);el('td',x[1]+' ч',tr)});
+  const d=await api('getExport',pass,$('from').value,$('to').value,$('rloc').value).catch(()=>null);
+  if(!d)return alert('Не получилось, попробуйте ещё раз');
+  const wb=XLSX.utils.book_new();
+  const add=(rows,name)=>{const w=XLSX.utils.aoa_to_sheet(rows);w['!cols']=rows[0].map(()=>({wch:32}));XLSX.utils.book_append_sheet(wb,w,name)};
+  add([['Локация','Часов музыки']].concat(d.hours),'Часы');
+  add([['Дата','Время','Локация','Песня']].concat(d.plays),'Песни');
+  XLSX.writeFile(wb,'sandyq-'+$('from').value+'_'+$('to').value+'.xlsx');
 };
 try{
   const p=localStorage.getItem('pass');
