@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDYQ MUSIC</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0706;--cd:#17110d;--ln:#2e221a;--tx:#f4eadb;--mu:#a8957f;--ac:#ff6a2e;--gd:#e8b76a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 80% 10%,rgba(255,106,46,.24),transparent 62%),radial-gradient(700px 400px at 0 100%,rgba(232,183,106,.13),transparent 60%),var(--bg);color:var(--tx);font:16px/1.5 Manrope,system-ui,sans-serif;text-align:center;padding:24px 16px}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:460px;margin:auto}main.wide{max-width:820px}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;margin:0;line-height:1.1}
+h1{font-size:clamp(42px,11vw,64px);background:linear-gradient(100deg,#fff 20%,#ffb37a 55%,#fff 80%);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 7s linear infinite}
+h2{font-size:32px;margin:8px 0;color:var(--gd)}
+@keyframes sh{to{background-position:-200%}}@keyframes sp{to{transform:rotate(360deg)}}
+.box{background:rgba(23,17,13,.85);border:1px solid var(--ln);border-radius:28px;padding:24px;margin-top:20px}
+select,input,button{font:inherit;border-radius:99px;border:1px solid var(--ln);padding:13px 20px;background:var(--cd);color:var(--tx)}
+select,input[type=password]{width:100%;margin-bottom:12px}
+button{cursor:pointer;font-weight:700}button:hover{border-color:var(--ac);box-shadow:0 0 18px rgba(255,106,46,.45)}
+.pr{background:linear-gradient(135deg,#ff6a2e,#c2441a);border:0;color:#fff}
+.disc{width:min(240px,64vw);aspect-ratio:1;margin:8px auto 20px;border-radius:50%;background:radial-gradient(circle,var(--gd) 0 4%,#0a0706 5% 7%,var(--ac) 8% 27%,transparent 28%),conic-gradient(from 0deg,transparent,rgba(255,255,255,.13),transparent 25%,transparent 50%,rgba(255,255,255,.13),transparent 75%),repeating-radial-gradient(circle,#0d0907 0 3px,#21170f 4px 5px);box-shadow:0 0 60px rgba(255,106,46,.3);animation:sp 4s linear infinite paused}
+.on .disc{animation-play-state:running}
+#title{font:600 26px "Cormorant Garamond",serif;min-height:40px;overflow-wrap:anywhere}
+progress{width:100%;height:4px;accent-color:var(--ac)}
+#play{width:88px;height:88px;border-radius:50%;font-size:30px;margin:0 14px;padding:0}
+.mu{color:var(--mu);font-size:14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:16px 0;text-align:left}
+.loc{background:var(--cd);border:1px solid var(--ln);border-radius:20px;padding:16px;overflow-wrap:anywhere}
+.loc.live{border-color:var(--ac);box-shadow:0 0 24px rgba(255,106,46,.3)}
+.loc input{width:100%;accent-color:var(--ac)}.loc button{padding:6px 14px;font-size:13px}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padding:9px 6px;border-bottom:1px solid var(--ln)}
+#q{max-height:320px;overflow:auto;text-align:left}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px;overflow-wrap:anywhere}.row button,.sel{padding:5px 12px}.act{background:var(--ac);color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
+</style></head><body>
+<canvas id="em"></canvas>
+<main id="main">
+<h1>SANDYQ MUSIC</h1>
+<div class="box" id="login">
+  <select id="loc" aria-label="Локация"></select>
+  <input type="password" id="pass" placeholder="Пароль">
+  <button class="pr" id="enter">Войти</button>
+  <p class="mu" id="err" role="status"></p>
+</div>
+<div class="box" id="player" hidden>
+  <h2 id="place"></h2>
+  <select id="pl" aria-label="Плейлист"></select>
+  <div class="disc"></div>
+  <div id="title">Нажмите ▶</div>
+  <progress id="bar" value="0" max="1"></progress>
+  <p><button id="play" class="pr" aria-label="Играть или пауза">▶</button><button id="skip">Дальше</button></p>
+  <p><button id="like">👍 Нравится</button> <button id="dis">👎 Убрать</button></p>
+  <h2>Дальше играет</h2><div id="q"></div>
+  <p class="mu" id="vol"></p><button id="exit">Выйти</button><audio id="audio"></audio>
+</div>
+<div id="admin" hidden>
+  <div class="box"><button class="pr" id="own">Включить у себя</button> <button id="exit2">Выйти</button></div>
+  <h2>Сейчас в залах</h2><div id="list"></div>
+  <h2>Часы музыки</h2><div class="box"><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc">Показать</button><table id="hours"></table></div>
+  <h2>Оценки локаций</h2><div class="box" id="marks"></div>
+  <h2>Сколько раз играли</h2><div class="box"><table id="stats"></table></div>
+</div>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxNeNP1nMAOXNOa4ZMt6Epl0LG2Bk-qC9VyF-xoXU7y80wv3ueAcu6tv6O3NBwuMNlI/exec';
+const LOCS={air1:'Тары Аэропорт, внутренний рейс',air2:'Тары Аэропорт, международный рейс',charyn:'Тары Чарын',kainar:'Тары Кайнар',ayusai:'Тары Аюсай',semey:'Тары Семей',kolsai:'Тары Кольсай',saraishyk:'Тары Сарайшык',abylaikhan:'Тары Абылайхана',taraz:'Тары Тараз',turkistan:'Тары Туркестан',europa:'Тары Европа Сити',burabai:'Тары Бурабай',kutarys:'Тары Кутарыс',dendro:'Тары Дендро',shopan:'Кафе Шопан',admin:'Администратор'};
+const $=id=>document.getElementById(id);
+let loc,pass,dev,songs=[],i=0,busy=false,now='',ready=null,timer,atimer;
+try{dev=localStorage.getItem('device')}catch(e){}
+if(!dev){dev=Date.now()+'-'+Math.random().toString(36).slice(2);try{localStorage.setItem('device',dev)}catch(e){}}
+for(const k in LOCS)$('loc').add(new Option(LOCS[k],k));
+try{$('loc').value=localStorage.getItem('loc')||'air1'}catch(e){}
+
+async function api(fn,...args){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});
+  return r.json();
+}
+const me=(fn,...a)=>api(fn,loc,pass,dev,...a);
+function show(id){
+  ['login','player','admin'].forEach(x=>$(x).hidden=x!==id);
+  $('main').className=id==='admin'?'wide':'';
+}
+function volume(v){$('audio').volume=v/100;$('vol').textContent='Громкость: '+v+'%'}
+function out(text){
+  clearInterval(timer);clearInterval(atimer);
+  $('audio').pause();$('audio').removeAttribute('src');now='';ready=null;
+  show('login');$('err').textContent=text;
+}
+let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0,listTimer;
+const save=()=>{try{localStorage.setItem('state_'+loc,JSON.stringify(S))}catch(e){}};
+const by=id=>songs.find(x=>x.id===id);
+const pool=()=>songs.filter(x=>x.r!==-1&&(!S.pl||x.pl===S.pl));
+function queue(){
+  const ok=new Set(pool().map(x=>x.id));
+  let q=(S.qs[S.pl]||[]).filter(id=>ok.has(id)&&id!==S.cur);
+  if(!q.length)q=[...ok].filter(id=>id!==S.cur||ok.size===1).sort(()=>Math.random()-.5);
+  return S.qs[S.pl]=q;
+}
+function draw(){
+  const s=by(S.cur);
+  $('like').className=s&&s.r===1?'act':'';
+  $('q').textContent='';
+  const row=(x,label,fn)=>{const r=el('div','',$('q'));r.className='row';el('span',x.name,r);el('button',label,r).onclick=fn};
+  queue().slice(0,15).forEach(id=>row(by(id),'▶',()=>playAt(id)));
+  songs.filter(x=>x.r===-1).forEach(x=>row(x,'Вернуть',()=>mark(x,0)));
+}
+function mark(x,v){x.r=v;me('rate',x.id,v).catch(()=>{});draw();save()}
+async function loadList(){
+  songs=await me('getSongs');
+  const names=[...new Set(songs.map(x=>x.pl).filter(Boolean))];
+  if(!names.includes(S.pl))S.pl='';
+  $('pl').textContent='';$('pl').add(new Option('Все песни',''));
+  names.forEach(n=>$('pl').add(new Option(n,n)));
+  $('pl').value=S.pl;draw();
+}
+async function startPlayer(){
+  try{
+    const r=await me('login');
+    if(r.error)return out(r.error);
+    if(loc!=='admin')try{localStorage.setItem('pass',pass)}catch(e){}
+    show('player');$('place').textContent=r.name;volume(r.volume);
+    S={pl:'',qs:{},cur:'',pos:0};
+    try{S=JSON.parse(localStorage.getItem('state_'+loc))||S}catch(e){}
+    $('title').textContent='Загружаем песни…';
+    await loadList();
+    $('title').textContent=by(S.cur)?'Продолжить: '+by(S.cur).name:'Нажмите ▶';
+    clearInterval(timer);timer=setInterval(beat,30000);
+    clearInterval(listTimer);listTimer=setInterval(()=>loadList().catch(()=>{}),600000);
+  }catch(e){
+    $('err').textContent='Нет связи, пробуем снова…';
+    retry=setTimeout(startPlayer,10000);
+  }
+}
+async function beat(){
+  try{
+    const r=await me('ping',$('audio').paused?'':now);
+    if(!r.ok)return out('Доступ отключён, войдите снова');
+    volume(r.volume);
+  }catch(e){}
+}
+const song=id=>me('getAudio',id).catch(()=>null);
+async function playAt(id,pos=0){
+  if(busy||!id)return;
+  busy=true;clearTimeout(retry);$('title').textContent='Загрузка…';
+  const d=ready&&ready.id===id&&ready.d?ready.d:await song(id);
+  busy=false;
+  if($('player').hidden)return;
+  if(!d){
+    $('title').textContent='Нет связи, пробуем снова…';
+    retry=setTimeout(()=>playAt(id,pos),10000);return;
+  }
+  S.cur=id;S.pos=pos;now=by(id)?by(id).name:'';$('title').textContent=now;
+  const a=$('audio');
+  a.src='data:audio/mpeg;base64,'+d;
+  a.onloadedmetadata=()=>{a.currentTime=pos};
+  a.play().catch(()=>$('title').textContent='Нажмите ▶ ещё раз');
+  if(!pos)me('logPlay',now).catch(()=>{});
+  draw();save();
+  const n=queue()[0];
+  song(n).then(x=>ready={id:n,d:x});
+}
+const nextSong=()=>playAt(queue()[0]);
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+async function report(){
+  let d;
+  try{d=await api('getReport',pass)}catch(e){$('err').textContent='Нет связи';return}
+  if(!d)return out('Неверный пароль');
+  if($('player').hidden)show('admin');
+  $('list').textContent='';
+  d.list.forEach(x=>{
+    const c=el('div','',$('list'));c.className=x.song?'loc live':'loc';
+    el('b',x.name,c);el('div',x.song?'♪ '+x.song:'не играет',c).className='mu';
+    const v=el('input','',c);v.type='range';v.value=x.volume;v.setAttribute('aria-label','Громкость');
+    v.onchange=()=>api('setVolume',pass,x.loc,v.value);
+    if(x.loc!=='admin')el('button','Отвязать устройство',c).onclick=()=>{
+      if(confirm('Отвязать устройство: '+x.name+'?'))api('unbind',pass,x.loc).then(report);
+    };
+  });
+  $('marks').textContent=d.marks.length?'':'Оценок пока нет';
+  d.marks.forEach(m=>{const r=el('div','',$('marks'));r.className='row';
+    el('span',m.name+'  👍 '+m.like+'  👎 '+m.dislike,r);
+    el('button',m.off?'Вернуть всем':'Убрать везде',r).onclick=()=>api('setOff',pass,m.name,!m.off).then(report);
+  });
+  $('stats').textContent='';
+  [['Локация','Песня','Раз']].concat(d.stats).forEach(s=>{const tr=el('tr','',$('stats'));s.forEach(t=>el('td',t,tr))});
+}
+$('enter').onclick=()=>{
+  loc=$('loc').value;pass=$('pass').value.trim();$('err').textContent='Проверка…';
+  try{localStorage.setItem('loc',loc)}catch(e){}
+  if(loc!=='admin')return startPlayer();
+  report();clearInterval(atimer);
+  atimer=setInterval(()=>{if(!$('admin').hidden)report()},30000);
+};
+$('pass').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('own').onclick=()=>{clearInterval(atimer);startPlayer()};
+$('exit').onclick=$('exit2').onclick=()=>{
+  clearTimeout(retry);clearInterval(listTimer);
+  try{localStorage.removeItem('pass')}catch(e){}
+  out('');
+};
+$('play').onclick=()=>{
+  const a=$('audio');
+  if(a.getAttribute('src'))return a.paused?a.play():a.pause();
+  by(S.cur)&&by(S.cur).r!==-1?playAt(S.cur,S.pos):nextSong();
+};
+$('skip').onclick=nextSong;
+$('pl').onchange=()=>{S.pl=$('pl').value;ready=null;draw();save();nextSong()};
+$('like').onclick=()=>{const x=by(S.cur);if(x)mark(x,x.r===1?0:1)};
+$('dis').onclick=()=>{const x=by(S.cur);if(x){mark(x,-1);nextSong()}};
+$('audio').onplay=()=>{$('play').textContent='⏸';$('player').classList.add('on')};
+$('audio').onpause=()=>{$('play').textContent='▶';$('player').classList.remove('on');save()};
+$('audio').ontimeupdate=()=>{
+  const a=$('audio');$('bar').value=a.currentTime/a.duration||0;
+  if(a.currentTime){S.pos=a.currentTime;if(Date.now()-saved>5000){saved=Date.now();save()}}
+};
+$('audio').onended=()=>{S.pos=0;nextSong()};
+$('from').value=$('to').value=new Date().toLocaleDateString('sv');
+$('calc').onclick=async()=>{
+  const d=await api('getTime',pass,$('from').value,$('to').value);
+  $('hours').textContent='';
+  (d||[]).forEach(x=>{const tr=el('tr','',$('hours'));el('td',x[0],tr);el('td',x[1]+' ч',tr)});
+};
+try{
+  const p=localStorage.getItem('pass');
+  if(p&&$('loc').value!=='admin'){loc=$('loc').value;pass=p;startPlayer()}
+}catch(e){}
+
+const c=$('em'),g=c.getContext('2d');
+const rs=()=>{c.width=innerWidth;c.height=innerHeight};rs();addEventListener('resize',rs);
+const ps=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),s:.6+Math.random()*2}));
+(function f(){
+  g.clearRect(0,0,c.width,c.height);g.fillStyle='rgba(255,130,50,.7)';
+  ps.forEach(p=>{p.y-=p.s/2500;if(p.y<0)p.y=1;g.beginPath();g.arc(p.x*c.width,p.y*c.height,p.s,0,7);g.fill()});
+  requestAnimationFrame(f);
+})();
+</script></body></html>
