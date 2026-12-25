@@ -235,6 +235,10 @@ async function loadList(){
   fill();
   write('offline_'+loc,{pass,name:$('place').textContent,volume:Math.round($('audio').volume*100),songs,plan});
   saveAll();
+  if(!songs.length){
+    clearTimeout(retry);$('audio').pause();$('audio').removeAttribute('src');now='';S.cur='';save();
+    $('title').textContent='В этой концепции пока нет песен';
+  }
 }
 async function localSongs(){try{have=new Set(await idb('readonly',s=>s.getAllKeys()))}catch(e){}}
 async function startPlayer(){
@@ -257,7 +261,7 @@ async function startPlayer(){
       await localSongs();netdown=true;cfg=read('cfg_'+loc,null);last=null;
       show('player');$('place').textContent=o.name;volume(o.volume);
       S=read('state_'+loc,S);songs=o.songs;plan=o.plan;fill();
-      $('title').textContent='Нет интернета. Нажмите ▶';
+      $('title').textContent='Нет интернета. Нажмите ▶';ver=null;
       clearInterval(timer);timer=setInterval(beat,10000);return;
     }
     $('err').textContent='Нет связи, пробуем снова…';
@@ -377,6 +381,8 @@ $('play').onclick=()=>{
   if(m==='off')return quiet();
   if(m==='night'){const s=by(S.cur);return a.paused||!s||s.name!==cfg.song?playNight():a.pause()}
   if(cfg&&by(S.cur)&&by(S.cur).name===cfg.song)return nextSong();
+  if(!songs.length){$('title').textContent='В этой концепции пока нет песен';return}
+  if(a.getAttribute('src')&&!by(S.cur))return nextSong();
   if(a.getAttribute('src'))return a.paused?a.play():a.pause();
   by(S.cur)&&!by(S.cur).off?playAt(S.cur,S.pos):nextSong();
 };
