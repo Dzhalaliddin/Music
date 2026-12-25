@@ -2,6 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>var offer=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();offer=e})</script>
 <link rel="manifest" href="music.webmanifest"><link rel="icon" href="music-192.png"><link rel="apple-touch-icon" href="music-192.png"><meta name="theme-color" content="#0a0706">
 <title>SANDYQ MUSIC</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
@@ -63,7 +64,7 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
 <canvas id="em"></canvas>
 <main id="main">
 <h1>SANDYQ MUSIC</h1>
-<p id="instp" hidden><button id="inst">📲 Установить приложение</button></p>
+<div id="instp" hidden style="margin-top:16px"><button id="inst">📲 Установить приложение</button><div class="box" id="insth" role="status" hidden style="text-align:left;white-space:pre-line"></div></div>
 <div class="box" id="login">
   <select id="loc" aria-label="Локация"></select>
   <input type="password" id="pass" placeholder="Пароль">
@@ -139,10 +140,22 @@ const bad={},isBad=id=>Date.now()-(bad[id]||0)<600000;
 let again=false,waiting=false,folders={};
 // Установка как приложение (Windows и Android)
 const isApp=()=>matchMedia('(display-mode: standalone)').matches;
-let offer=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;$('instp').hidden=isApp()});
+$('instp').hidden=isApp();
 addEventListener('appinstalled',()=>{$('instp').hidden=true});
-$('inst').onclick=async()=>{if(!offer)return;const o=offer;offer=null;$('instp').hidden=true;o.prompt();await o.userChoice};
+async function installHelp(){
+  const ua=navigator.userAgent,file=document.querySelector('[rel=manifest]').getAttribute('href');
+  if(location.protocol!=='https:')return 'Сайт открыт без https. Откройте адрес, который начинается с https://';
+  if(/; wv\)|Telegram|Instagram|FBAN|FBAV|WhatsApp/i.test(ua))return 'Сайт открыт внутри другого приложения.\nСкопируйте адрес и откройте его в Chrome.';
+  try{const r=await fetch(file,{cache:'no-store'});if(!r.ok)return 'На сайт не загружен файл '+file+'. Администратору нужно загрузить все файлы из архива.'}catch(e){return 'Нет интернета. Подключитесь и попробуйте снова.'}
+  if(/SamsungBrowser/.test(ua))return 'Это браузер Samsung. Лучше откройте этот адрес в Chrome.\nИли здесь: меню ☰ внизу → «Добавить страницу на» → «Главный экран».';
+  if(/iPhone|iPad/.test(ua))return 'Safari: кнопка «Поделиться» → «На экран Домой».';
+  if(/Android/.test(ua))return '1. Нажмите ⋮ справа вверху в Chrome\n2. Выберите «Добавить на главный экран» или «Установить приложение»\n3. Подтвердите: «Установить»';
+  return 'Chrome: значок установки справа в адресной строке или ⋮ → «Трансляция, сохранение и отправка» → «Установить страницу как приложение».\nEdge: … → «Приложения» → «Установить этот сайт как приложение».';
+}
+$('inst').onclick=async()=>{
+  if(offer){const o=offer;offer=null;o.prompt();const r=await o.userChoice;if(r.outcome==='accepted')$('instp').hidden=true;return}
+  $('insth').hidden=false;$('insth').textContent='Проверяем…';$('insth').textContent=await installHelp();
+};
 // В приложении музыка пробует включиться сама
 function autoplay(){if(isApp()&&loc!=='admin')start()}
 function count(){const f=songs.filter(x=>!x.off&&inPl(x));$('saved').textContent='Без интернета доступно: '+f.filter(x=>have.has(x.id)).length+' из '+f.length}
