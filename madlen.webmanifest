@@ -1,0 +1,41 @@
+{
+ "id": "./madlen.html",
+ "name": "MADLEN MUSIC",
+ "short_name": "Madlen Music",
+ "lang": "ru",
+ "start_url": "./madlen.html",
+ "scope": "./madlen.html",
+ "display": "standalone",
+ "background_color": "#6b7016",
+ "theme_color": "#6b7016",
+ "categories": [
+  "music",
+  "business"
+ ],
+ "icons": [
+  {
+   "src": "madlen-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "madlen-192-maskable.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "madlen-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "madlen-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

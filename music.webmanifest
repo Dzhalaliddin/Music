@@ -1,0 +1,41 @@
+{
+ "id": "./music.html",
+ "name": "SANDYQ MUSIC",
+ "short_name": "Sandyq Music",
+ "lang": "ru",
+ "start_url": "./music.html",
+ "scope": "./music.html",
+ "display": "standalone",
+ "background_color": "#0a0706",
+ "theme_color": "#0a0706",
+ "categories": [
+  "music",
+  "business"
+ ],
+ "icons": [
+  {
+   "src": "music-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "music-192-maskable.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "music-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "music-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
