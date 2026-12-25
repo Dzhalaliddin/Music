@@ -28,10 +28,36 @@ progress{width:100%;height:4px;accent-color:var(--ac)}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:16px 0;text-align:left}
 .loc{background:var(--cd);border:1px solid var(--ln);border-radius:20px;padding:16px;overflow-wrap:anywhere}
 .loc.live{border-color:var(--ac);box-shadow:0 0 24px rgba(255,106,46,.3)}
-.loc input{width:100%;accent-color:var(--ac)}.loc button{padding:6px 14px;font-size:13px}
+.loc select{padding:10px 12px;font-size:14px;margin:8px 0}.loc input[type=checkbox]{width:20px;height:20px;margin:0 8px 0 0;vertical-align:-4px}.cmds{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#group .cmds{justify-content:center}#group .cmds button{padding:9px 16px}#find{width:100%;margin-top:12px}.loc input:not([type=checkbox]){width:100%;accent-color:var(--ac)}.loc button{padding:6px 14px;font-size:13px}
 table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padding:9px 6px;border-bottom:1px solid var(--ln)}
 #q{max-height:320px;overflow:auto;text-align:left}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px;overflow-wrap:anywhere}.row button,.sel{padding:5px 12px}#filters button{padding:7px 14px;margin:3px}button:disabled{opacity:.6;cursor:default}.act{background:var(--ac);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
+
+.wide h1{font-size:30px}.wide h1 img{width:110px}
+.top{display:flex;justify-content:center;gap:8px;margin:12px 0}.top button{padding:8px 16px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 16px}.tabs button{flex:1 0 auto;padding:12px 14px}
+#nask:not(:empty){background:#e5383b;color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;font-size:13px}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#filters button{margin:0;padding:12px 8px;border-radius:18px;font-size:14px;line-height:1.3}#filters b{display:block;font-size:28px;line-height:1.1}
+#filters button.warn{border-color:#ff5a5f}#filters .act{color:#fff}
+#find{width:100%;margin:12px 0}.pickrow{text-align:left;margin-bottom:12px}.pickrow button{padding:8px 14px;margin:3px;font-size:14px}
+#list{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.loc{padding:0;border-left:6px solid var(--cc,var(--ln))}.loc.live{box-shadow:none;border-color:var(--ln);border-left-color:var(--cc)}
+.loc.s_stop{border-color:#ff5a5f;border-left-color:var(--cc);background:#2a1212}
+.loc.k_tary{--cc:#ff6a2e}.loc.k_mountain{--cc:#4db6ac}.loc.k_sandyq{--cc:#e8b76a}.loc.k_madlen{--cc:#b5bd3c}
+.line{display:flex;align-items:center;gap:4px;padding:8px 12px 8px 4px}
+.tick{display:grid;place-items:center;width:44px;height:44px;flex:none;cursor:pointer}.loc .tick input{margin:0;width:22px;height:22px}
+.loc .info{flex:1;min-width:0;text-align:left;background:none;border:0;border-radius:12px;padding:6px 4px;box-shadow:none;font-weight:400;font-size:16px}
+.info b,.info span{display:block}.info .st{font-size:14px;color:var(--mu)}.s_stop .st{color:#ffb3b3}.info .cn{font-size:13px;color:var(--cc)}.info .an{font-size:14px}
+.loc .go{min-width:52px;height:48px;padding:0 14px;font-size:16px;flex:none}
+.more{padding:4px 16px 16px;border-top:1px solid var(--ln)}.more .gline{justify-content:flex-start}
+.gline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:8px}.gline select{flex:1 1 220px;width:auto;margin:0}.gline button,.gline input{padding:10px 16px}
+.loc .gline button{padding:10px 16px}
+#group{position:sticky;bottom:8px;z-index:2;padding:14px 16px;background:var(--cd);border-color:var(--ac);box-shadow:0 0 30px rgba(0,0,0,.6);border-radius:22px}
+.ghead{display:flex;justify-content:space-between;align-items:center}.ghead button{padding:6px 14px;font-size:14px}#gvol{width:84px}#gnote{margin:8px 0 0}#gnote:empty{display:none}
+#marks .row{flex-wrap:wrap;text-align:left}#marks .row span{flex:1 1 220px}
+@media(max-width:560px){#filters{grid-template-columns:repeat(3,1fr)}#filters b{font-size:22px}#filters button{font-size:12px}.tabs button{padding:11px 10px;font-size:14px}.loc .go .w{display:none}#gplay{flex:1 1 100%}}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
 </style></head><body>
 <canvas id="em"></canvas>
 <main id="main">
@@ -44,6 +70,8 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
 </div>
 <div class="box" id="player" hidden>
   <h2 id="place"></h2>
+  <p class="mu" id="net" role="status"></p>
+  <p id="folder"></p>
   <select id="pl" aria-label="Плейлист"></select>
   <div class="disc"></div>
   <div id="title">Нажмите ▶</div>
@@ -55,15 +83,30 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
   <p class="mu" id="vol"></p><button id="exit">Выйти</button><audio id="audio"></audio>
 </div>
 <div id="admin" hidden>
-  <div class="box"><button class="pr" id="own">Включить у себя</button> <button id="exit2">Выйти</button></div>
-  <h2>Сейчас в залах</h2><p id="filters"></p><div id="list"></div>
-  <h2>Песни по расписанию</h2><div class="box"><input type="time" id="stime" class="sel"><select id="ssong" aria-label="Песня"></select><select id="sloc" aria-label="Где"></select><button id="sadd" class="pr">Добавить</button><div id="sched"></div></div>
-  <h2>График работы</h2><div class="box"><select id="hloc" aria-label="Локация графика"></select>
-  <p>Музыка с <input type="time" id="hstart" class="sel"> до <input type="time" id="hend" class="sel"></p>
-  <p>Ночная песня после закрытия: <select id="hsong"></select> до <input type="time" id="hnight" class="sel"></p>
-  <button id="hsave" class="pr">Сохранить</button><div id="hlist"></div></div>
-  <h2>Просят убрать</h2><div class="box" id="marks"></div>
-  <h2>Отчёт в Excel</h2><div class="box"><select id="rloc" aria-label="Локация отчёта"></select><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc" class="pr">Скачать</button></div>
+  <div class="top"><button id="own">Включить у себя</button><button id="exit2">Выйти</button></div>
+  <div class="tabs" id="tabs"><button data-t="halls">Залы</button><button data-t="plan">Расписание</button><button data-t="asks">Просьбы<span id="nask"></span></button><button data-t="rep">Отчёт</button></div>
+  <section id="t_halls">
+    <div id="filters"></div>
+    <input id="find" type="search" placeholder="Найти локацию" aria-label="Найти локацию">
+    <div class="pickrow"><span class="mu">Отметить группу:</span><span id="pick"></span></div>
+    <div id="list"></div>
+    <div class="box" id="group" hidden>
+      <div class="ghead"><b id="chosen" role="status"></b><button id="gclear">Снять выбор</button></div>
+      <div class="gline"><select id="gcon" aria-label="Концепция для группы"></select><button class="pr" id="gplay"></button><button id="gset">Только назначить</button></div>
+      <div class="gline"><button id="gpause">⏸ Пауза</button><button id="gnext">⏭ Следующая</button>
+      <label>🔊 <input type="number" id="gvol" min="0" max="100" value="80" aria-label="Громкость группы"> %</label><button id="gvset">Применить</button></div>
+      <p class="mu" id="gnote" role="status"></p>
+    </div>
+  </section>
+  <section id="t_plan" hidden>
+    <h2>График работы</h2><div class="box"><select id="hloc" aria-label="Локация графика"></select>
+    <p>Музыка с <input type="time" id="hstart" class="sel"> до <input type="time" id="hend" class="sel"></p>
+    <p>Ночная песня после закрытия: <select id="hsong"></select> до <input type="time" id="hnight" class="sel"></p>
+    <button id="hsave" class="pr">Сохранить</button><div id="hlist"></div></div>
+    <h2>Песни по расписанию</h2><div class="box"><p>Время: <input type="time" id="stime" class="sel" aria-label="Время"></p><select id="ssong" aria-label="Песня"></select><select id="sloc" aria-label="Где"></select><button id="sadd" class="pr">Добавить</button><div id="sched"></div></div>
+  </section>
+  <section id="t_asks" hidden><h2>Просят убрать</h2><div class="box" id="marks">Загружаем…</div></section>
+  <section id="t_rep" hidden><h2>Отчёт в Excel</h2><div class="box"><select id="rloc" aria-label="Локация отчёта"></select><p>С <input type="date" id="from" class="sel" aria-label="С даты"> по <input type="date" id="to" class="sel" aria-label="По дату"></p><button id="calc" class="pr">Скачать</button></div></section>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -83,15 +126,23 @@ const idb=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
-function count(){$('saved').textContent='Без интернета доступно: '+songs.filter(x=>have.has(x.id)).length+' из '+songs.length}
+// Папки концепций: названия точно как на Google Диске
+const CN={tary:'Концепция Tary',mountain:'Концепция Tary Горные',sandyq:'Концепция Sandyq',madlen:'Концепция Madlen'};
+const EMPTY='Концепция не выбрана. Обратитесь к администратору';
+const norm=n=>String(n||'').toLowerCase().replace('концепция','').trim().replace(/\s+/g,' ');
+const ckey=n=>Object.keys(CN).find(k=>norm(CN[k])===norm(n))||'';
+const label=n=>loc==='admin'&&CN[ckey(n)]||n;
+const inPl=x=>S.pl?label(x.pl)===S.pl:loc!=='admin';
+const bad={},isBad=id=>Date.now()-(bad[id]||0)<600000;
+let again=false,waiting=false,folders={};
+function count(){const f=songs.filter(x=>!x.off&&inPl(x));$('saved').textContent='Без интернета доступно: '+f.filter(x=>have.has(x.id)).length+' из '+f.length}
 async function saveAll(){
   if(saving)return;saving=true;
   try{
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
-    for(const x of songs){
-      if($('player').hidden||netdown)break;
-      if(x.off||have.has(x.id))continue;
-      await song(x.id);count();
+    const tried=new Set();let x;
+    while(!$('player').hidden&&!netdown&&(x=songs.find(y=>!y.off&&inPl(y)&&!have.has(y.id)&&!tried.has(y.id)))){
+      tried.add(x.id);await song(x.id);count();
     }
   }finally{saving=false}
 }
@@ -106,26 +157,53 @@ async function flush(){
 }
 function log(n){write('log_'+loc,read('log_'+loc,[]).concat({n,t:Date.now()}).slice(-2000));flush()}
 function fill(){
-  const names=[...new Set(songs.map(x=>x.pl).filter(Boolean))];
+  const names=[...new Set(songs.map(x=>x.pl).filter(Boolean).map(label))],adm=loc==='admin';
+  if(adm)Object.values(CN).forEach(n=>{if(!names.includes(n))names.push(n)});
+  if(S.pl)S.pl=label(S.pl);
   if(!names.includes(S.pl))S.pl='';
-  $('pl').textContent='';$('pl').add(new Option('Все песни',''));
-  names.forEach(n=>$('pl').add(new Option(n,n)));
-  $('pl').value=S.pl;$('pl').hidden=!names.length;ready=null;draw();count();
+  $('pl').textContent='';$('pl').add(new Option(adm?'Выберите папку':'Все песни',''));
+  names.sort().forEach(n=>{const k=songs.filter(x=>!x.off&&label(x.pl)===n).length;$('pl').add(new Option(n+(k?' ('+k+')':' (пусто)'),n))});
+  $('pl').value=S.pl;$('pl').hidden=!adm&&names.length<2;
+  showFolder(songs.length&&songs[0].c);ready=null;draw();count();
 }
 async function api(fn,...args){
   try{
     const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});
-    const d=await r.json();netdown=false;return d;
-  }catch(e){netdown=true;throw e}
+    netdown=false;return await r.json();
+  }catch(e){if(!(e instanceof SyntaxError))netdown=true;throw e}
 }
 const me=(fn,...a)=>api(fn,loc,pass,dev,...a);
 function show(id){
   ['login','player','admin'].forEach(x=>$(x).hidden=x!==id);
   $('main').className=id==='admin'?'wide':'';
 }
-function volume(v){$('audio').volume=v/100;$('vol').textContent='Громкость: '+v+'%'}
+// Выравнивание громкости: меряем песню по трём отрывкам и приводим к одному уровню
+let vol=80,gain=1;const LEVEL=-16;
+async function measure(id,d){
+  const all=read('levels',{});if(typeof all[id]==='number')return all[id];
+  const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O)return null;
+  const blocks=[];
+  for(const at of [.2,.45,.7]){
+    try{
+      const from=Math.floor(d.length*at/4)*4,bin=atob(d.slice(from,from+400000));
+      const u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
+      const b=await new O(1,1,44100).decodeAudioData(u.buffer);
+      const o=new O(b.numberOfChannels,b.length,44100),src=o.createBufferSource(),hp=o.createBiquadFilter(),sh=o.createBiquadFilter();
+      hp.type='highpass';hp.frequency.value=40;sh.type='highshelf';sh.frequency.value=1500;sh.gain.value=4;
+      src.buffer=b;src.connect(sh);sh.connect(hp);hp.connect(o.destination);src.start();
+      const r=await o.startRendering(),n=17640;
+      for(let p=0;p+n<=r.length;p+=n){let e=0;for(let ch=0;ch<r.numberOfChannels;ch++){const x=r.getChannelData(ch);for(let j=p;j<p+n;j++)e+=x[j]*x[j]}blocks.push(e/n)}
+    }catch(e){}
+  }
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,loud=blocks.filter(e=>e>1e-6);
+  if(!loud.length)return null;
+  const gate=avg(loud)/10,l=-.7+10*Math.log10(avg(loud.filter(e=>e>gate)));
+  const now=read('levels',{});now[id]=Math.round(l*10)/10;write('levels',now);return l;
+}
+const level=(id,d)=>Promise.race([measure(id,d).catch(()=>null),new Promise(ok=>setTimeout(ok,4000,null))]);
+function volume(v){vol=v;$('audio').volume=Math.min(1,v/100*gain);$('vol').textContent='Громкость: '+v+'%'}
 function out(text){
-  clearInterval(timer);clearInterval(atimer);armed=false;last=null;
+  clearInterval(timer);clearInterval(atimer);clearTimeout(retry);armed=false;last=null;waiting=again=held=false;clearTimeout(ptimer);pend=ack=null;
   $('audio').pause();$('audio').removeAttribute('src');now='';ready=null;
   show('login');$('err').textContent=text;
 }
@@ -135,7 +213,7 @@ setInterval(()=>{
   if(busy||$('player').hidden||$('audio').paused||mode()==='night')return;
   const t=almaty({hour:'2-digit',minute:'2-digit'}),day=almaty({dateStyle:'short'});
   for(const x of plan){
-    const key=day+t+x.name,s=songs.find(y=>y.name===x.name&&!y.off);
+    const key=day+t+x.name,s=songs.find(y=>y.name===x.name&&!y.off&&inPl(y));
     if(x.time===t&&s&&!fired[key]){fired[key]=1;playAt(s.id);break}
   }
 },5000);
@@ -147,8 +225,8 @@ function mode(){
   if(cfg.song&&inside(t,cfg.end,cfg.nightEnd))return 'night';
   return inside(t,cfg.start,cfg.end)?'day':'off';
 }
-function playNight(){const s=songs.find(x=>x.name===cfg.song&&!x.off);if(s)playAt(s.id);else $('audio').pause()}
-function quiet(){clearTimeout(retry);$('audio').pause();awake();$('title').textContent='Тишина по графику. Включится в '+cfg.start}
+function playNight(){const s=songs.find(x=>x.name===cfg.song&&!x.off);if(s)playAt(s.id);else{$('audio').pause();finish('error')}}
+function quiet(){clearTimeout(retry);$('audio').pause();awake();$('title').textContent='Тишина по графику. Включится в '+cfg.start;finish('off')}
 function applyMode(){
   if($('player').hidden||busy)return;
   const m=mode();if(m===last)return;
@@ -187,8 +265,15 @@ async function saveSchedule(list){
   try{await api('setSchedule',pass,list);sched=list;drawSchedule()}
   catch(e){alert('Не сохранилось, попробуйте ещё раз')}
 }
+async function loadFolders(){
+  const all=await api('getSongs','admin',pass,dev);folders={};
+  all.forEach(x=>{(folders[x.name]=folders[x.name]||[]).push(label(x.pl))});
+  folderCount={};all.filter(x=>!x.off).forEach(x=>{const k=ckey(x.pl);folderCount[k]=(folderCount[k]||0)+1});
+  cards();return all;
+}
+let folderCount=null;
 async function loadSchedule(){
-  const all=await api('getSongs','admin',pass,dev);
+  const all=await loadFolders();
   $('ssong').textContent='';
   [...new Set(all.filter(x=>!x.off).map(x=>x.name))].sort().forEach(n=>$('ssong').add(new Option(n,n)));
   $('sloc').textContent='';$('sloc').add(new Option('Все локации',''));
@@ -207,30 +292,42 @@ $('sadd').onclick=()=>{
 const save=()=>{try{localStorage.setItem('state_'+loc,JSON.stringify(S))}catch(e){}};
 const by=id=>songs.find(x=>x.id===id);
 function queue(){
-  const ok=new Set(songs.filter(x=>!x.off&&!(cfg&&x.name===cfg.song)&&(!netdown||have.has(x.id))&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
+  const ok=new Set(songs.filter(x=>!x.off&&inPl(x)&&!isBad(x.id)&&!(cfg&&x.name===cfg.song)&&(!netdown||have.has(x.id))).map(x=>x.id));
   let q=(S.qs[S.pl]||[]).filter(id=>ok.has(id)&&id!==S.cur);
   if(!q.length)q=[...ok].filter(id=>id!==S.cur||ok.size===1).sort(()=>Math.random()-.5);
   return S.qs[S.pl]=q;
 }
 function draw(){
   const s=by(S.cur);
-  $('dis').disabled=!s||s.asked;
-  $('dis').textContent=s&&s.asked?'Отправлено админу':'👎 Не нравится';
+  $('dis').disabled=!s;
+  $('dis').textContent=s&&s.asked&&!s.off?'↩️ Отменить «не нравится»':'👎 Не нравится';
   $('q').textContent='';
   const asked=songs.filter(x=>x.asked);
-  if(asked.length)el('h2','Просили убрать',$('q'));
-  asked.forEach(x=>{const r=el('div','',$('q'));r.className='row';el('span',x.name,r);el('span',x.off?'✅ убрана':'⏳ ждёт админа',r)});
+  if(asked.length)el('h2','Не нравится',$('q'));
+  asked.forEach(x=>{const r=el('div','',$('q'));r.className='row';el('span',x.name,r);if(x.off)el('span','✅ убрана',r);else el('button','Отменить',r).onclick=()=>dislike(x,false)});
 }
 async function loadList(){
   songs=await me('getSongs');
   plan=await me('getSchedule');
   fill();
-  write('offline_'+loc,{pass,name:$('place').textContent,volume:Math.round($('audio').volume*100),songs,plan});
+  write('offline_'+loc,{pass,name:$('place').textContent,volume:vol,songs,plan});
   saveAll();
-  if(!songs.length){
-    clearTimeout(retry);$('audio').pause();$('audio').removeAttribute('src');now='';S.cur='';save();
-    $('title').textContent='В этой концепции пока нет песен';
-  }
+  const c=by(S.cur);
+  if(!songs.length)empty();
+  else if(armed&&mode()==='day'&&(waiting||(!$('audio').paused&&(!c||c.off||!inPl(c)))))nextSong();
+}
+// Играть нечего: останавливаемся и ничего не берём из других папок
+function showFolder(k){$('folder').textContent=loc!=='admin'&&CN[k]?'📁 '+CN[k]:''}
+function empty(){
+  clearTimeout(retry);$('audio').pause();$('audio').removeAttribute('src');
+  now='';ready=null;S.cur='';S.pos=0;waiting=true;save();draw();
+  $('title').textContent=idle();
+  if(!songs.some(x=>!x.off&&inPl(x)))finish('empty');
+}
+function idle(){
+  if(loc==='admin'&&!S.pl)return 'Выберите папку';
+  if(songs.some(x=>!x.off&&inPl(x)))return 'Нажмите ▶';
+  return loc==='admin'?'В этой папке нет песен':EMPTY;
 }
 async function localSongs(){try{have=new Set(await idb('readonly',s=>s.getAllKeys()))}catch(e){}}
 async function startPlayer(){
@@ -245,7 +342,7 @@ async function startPlayer(){
     await localSongs();
     cfg=read('cfg_'+loc,null);last=null;
     await loadList();
-    $('title').textContent='Нажмите ▶';
+    $('title').textContent=idle();
     ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);beat();
   }catch(e){
     const o=read('offline_'+loc);
@@ -253,22 +350,64 @@ async function startPlayer(){
       await localSongs();netdown=true;cfg=read('cfg_'+loc,null);last=null;
       show('player');$('place').textContent=o.name;volume(o.volume);
       S=read('state_'+loc,S);songs=o.songs;plan=o.plan;fill();
-      $('title').textContent='Нет интернета. Нажмите ▶';ver=null;
+      $('title').textContent='Нет интернета. Нажмите ▶';ver=null;offline();
       clearInterval(timer);timer=setInterval(beat,10000);return;
     }
     $('err').textContent='Нет связи, пробуем снова…';
     retry=setTimeout(startPlayer,10000);
   }
 }
+// Команды от админа. Отвечаем только тогда, когда результат уже известен
+let held=false,pend=null,ptimer,lastCmd=0,ack=null,beating=false,beatMore=false;
+function sound(){return $('audio').play().catch(e=>{if(e.name==='NotAllowedError'){$('title').textContent='Нажмите ▶ ещё раз';finish('blocked')}})}
+function finish(res){
+  if(!pend)return;
+  clearTimeout(ptimer);ack={id:pend.id,res};pend=null;beat();
+}
+function command(c){
+  if(!c||c.id===lastCmd)return;
+  lastCmd=c.id;pend=c;clearTimeout(ptimer);ptimer=setTimeout(finish,40000,'error');
+  if(c.type==='pause'){hold();return finish('ok')}
+  if(c.type==='next'&&mode()==='day'){armed=true;held=false;awake();if(busy)again=true;else nextSong();return}
+  start();
+}
+function hold(){clearTimeout(retry);waiting=false;if(busy)held=true;$('audio').pause()}
+function start(){
+  const a=$('audio');armed=true;held=false;awake();
+  const m=mode();last=m;
+  if(m==='off')return quiet();
+  if(busy)return;
+  const s=by(S.cur);
+  if(m==='night'){if(a.paused||!s||s.name!==cfg.song)return playNight();return finish('ok')}
+  if(!s||s.off||!inPl(s)||isBad(s.id)||(cfg&&s.name===cfg.song))return nextSong();
+  if(!a.getAttribute('src'))return playAt(S.cur,S.pos);
+  if(a.paused)return sound();
+  finish('ok');
+}
 async function beat(){
+  if($('player').hidden)return;
+  if(beating){beatMore=true;return}
+  beating=true;
+  try{await beatOnce()}finally{beating=false}
+  if(beatMore){beatMore=false;beat()}
+}
+async function beatOnce(){
   try{
-    const r=await me('ping',$('audio').paused?'':now);
+    const r=await me('ping',$('audio').paused?'':now,ack);
     if(!r.ok)return out('Доступ отключён, войдите снова');
     volume(r.volume);
     cfg=r.cfg;write('cfg_'+loc,cfg);applyMode();
-    if(ver!==undefined&&r.ver!==ver)await loadList();
-    ver=r.ver;flush();saveAll();
-  }catch(e){}
+    // Раз в 5 минут перечитываем папку: вдруг добавили песни
+    const v=r.ver+'|'+(r.concept||'');
+    if((ver!==undefined&&v!==ver)||++beats%30===0)await loadList();
+    ver=v;if(r.concept)showFolder(r.concept);command(r.cmd);flush();saveAll();
+    lostAt='';$('net').textContent='🟢 Связь с админкой есть';
+  }catch(e){offline()}
+}
+let lostAt='',beats=0;
+function offline(){
+  lostAt=lostAt||almaty({hour:'2-digit',minute:'2-digit'});
+  $('net').textContent='🔴 Нет связи с админкой с '+lostAt+'. Администратор не видит эту локацию';
 }
 async function song(id){
   if(!id)return null;
@@ -281,77 +420,195 @@ async function playAt(id,pos=0){
   if(busy||!id)return;
   busy=true;clearTimeout(retry);$('title').textContent='Загрузка…';
   const d=ready&&ready.id===id&&ready.d?ready.d:await song(id);
+  const lv=d?await level(id,d):null;
   busy=false;
   if($('player').hidden)return;
+  if(held){held=false;$('title').textContent='Пауза';return}
+  if(again){again=false;return go()}
+  if(!d&&!netdown&&mode()!=='night'){bad[id]=Date.now();return nextSong()}
   if(!d){
     $('title').textContent='Нет связи, пробуем снова…';
     retry=setTimeout(()=>netdown&&have.size?nextSong():playAt(id,pos),5000);return;
   }
-  S.cur=id;S.pos=pos;now=by(id)?by(id).name:'';$('title').textContent=now;
+  waiting=false;S.cur=id;S.pos=pos;now=by(id)?by(id).name:'';$('title').textContent=now;
   const a=$('audio');
+  gain=lv===null?1:Math.min(2,Math.max(.2,Math.pow(10,(LEVEL-lv)/20)));volume(vol);
   a.src='data:audio/mpeg;base64,'+d;
   a.onloadedmetadata=()=>{a.currentTime=pos};
-  a.play().catch(()=>$('title').textContent='Нажмите ▶ ещё раз');
+  sound();
   if(!pos)log(now);
   draw();save();
   const n=queue()[0];
-  song(n).then(x=>ready={id:n,d:x});
+  if(n)song(n).then(x=>{ready={id:n,d:x};if(x)level(n,x)});
 }
-const nextSong=()=>playAt(queue()[0]);
+function nextSong(){
+  if(busy)return;
+  const id=queue()[0];if(id)return playAt(id);
+  const any=songs.some(x=>!x.off&&inPl(x));
+  empty();
+  if(any){$('title').textContent='Песни не загружаются, пробуем снова…';retry=setTimeout(go,10000)}
+}
+function go(){const m=mode();last=m;if(m==='off')quiet();else if(m==='night')playNight();else nextSong()}
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
-const state=x=>x.song?'play':x.seen?'stop':'lost';
+const state=x=>x.song?'play':x.bound===false?'none':!x.seen?'lost':x.closed?'rest':'stop';
+const picked=new Set(),RES={blocked:'⚠️ Браузер не дал включить звук. Нажмите ▶ на устройстве один раз',empty:'⚠️ В папке нет песен',off:'🌙 По графику сейчас тишина',error:'❌ Плеер получил команду, но музыка не включилась'};
+const PICK=[['Все',()=>1],['Все Tary',x=>!/^(sandyq|madlen)/.test(x.loc)],['Tary Горные',x=>x.concept==='mountain'],['Sandyq',x=>x.loc.startsWith('sandyq')],['Madlen',x=>x.loc.startsWith('madlen')]];
+function answer(x){
+  const m=x.cmd;if(!m||m.age>900)return '';
+  if(m.res==='ok')return m.type==='pause'?(x.song?'':'✅ Поставлена на паузу'):!x.song?'⚠️ Включалась, но сейчас не играет':Number(x.volume)===0?'⚠️ Играет, но громкость 0%':'✅ Плеер подтвердил: играет';
+  if(m.res)return RES[m.res]||RES.error;
+  if(m.age>600)return '❌ Команда не дошла, отправьте ещё раз';
+  if(!x.seen)return '⚠️ Плеер не на связи. Команда ждёт его 10 минут';
+  return m.age<60?'⏳ Отправлено, ждём ответ плеера…':'❌ Плеер не отвечает. Обновите страницу на устройстве';
+}
+let ftimer,fast=0,sent=[];
+async function poll(){const d=await api('getStatus',pass);if(d&&!$('admin').hidden){status=d;cards()}}
+function watch(){clearInterval(ftimer);fast=0;ftimer=setInterval(()=>{if(++fast>15||$('admin').hidden)return clearInterval(ftimer);poll().catch(()=>{})},3000)}
+async function control(locs,change){
+  if(await api('control',pass,locs,change)!==true)throw 0;
+  if(change.cmd){sent=locs;watch()}
+  await poll().catch(()=>{});
+}
+async function group(change,text){
+  const locs=[...picked];
+  if(!locs.length)return $('gnote').textContent='Сначала выберите группу или отметьте локации';
+  if(!confirm(text+'\nЛокаций: '+locs.length))return;
+  sent=[];$('gnote').textContent='Отправляем…';
+  try{await control(locs,change);if(!change.cmd)$('gnote').textContent='✅ Сохранено для локаций: '+locs.length}
+  catch(e){$('gnote').textContent='❌ Не отправилось, попробуйте ещё раз'}
+}
+function groupView(){
+  $('group').hidden=!picked.size;$('chosen').textContent='Выбрано локаций: '+picked.size;
+  status.forEach(x=>{const c=$('c_'+x.loc),b=c&&c.querySelector('[type=checkbox]');if(b)b.checked=picked.has(x.loc)});
+  const g=status.filter(x=>sent.includes(x.loc)&&x.cmd);
+  if(g.length>1){
+    const ok=g.filter(x=>x.cmd.res==='ok').length,bad=g.filter(x=>x.cmd.res&&x.cmd.res!=='ok').length;
+    $('gnote').textContent='✅ Выполнили: '+ok+' · ⏳ Ждём: '+(g.length-ok-bad)+(bad?' · ⚠️ Не получилось: '+bad:'')+'. Подробности в карточках';
+  }else if(g.length)$('gnote').textContent=g[0].name+': '+answer(g[0]);
+}
+PICK.forEach(o=>el('button',o[0],$('pick')).onclick=()=>{picked.clear();status.filter(x=>x.loc!=='admin'&&o[1](x)).forEach(x=>picked.add(x.loc));groupView()});
+$('gclear').onclick=()=>{picked.clear();sent=[];$('gnote').textContent='';groupView()};
+$('gcon').add(new Option('Концепцию не менять',''));for(const k in CN)$('gcon').add(new Option(CN[k],k));
+$('gcon').onchange=()=>{$('gplay').textContent=$('gcon').value?'▶ Назначить и включить':'▶ Включить';$('gset').hidden=!$('gcon').value};$('gcon').onchange();
+$('gplay').onclick=()=>{const k=$('gcon').value;group(k?{concept:k,cmd:'play'}:{cmd:'play'},k?'Назначить «'+CN[k]+'» и включить?':'Включить музыку?')};
+$('gset').onclick=()=>group({concept:$('gcon').value},'Назначить «'+CN[$('gcon').value]+'»?');
+$('gpause').onclick=()=>group({cmd:'pause'},'Поставить на паузу?');
+$('gnext').onclick=()=>group({cmd:'next'},'Включить следующую песню?');
+$('gvset').onclick=()=>{const v=$('gvol').value;if(v===''||v<0||v>100)return $('gnote').textContent='Громкость должна быть от 0 до 100';group({volume:Number(v)},'Поставить громкость '+v+'%?')};
+$('find').oninput=()=>cards();
+function dur(sec){const m=Math.round(sec/60);return m<1?'меньше минуты':m<60?m+' мин':m<1440?Math.floor(m/60)+' ч '+(m%60?m%60+' мин':''):Math.floor(m/1440)+' дн'}
+const ST={stop:'🔴 Молчит',lost:'🟡 Нет связи',play:'🟢 Играет',rest:'🌙 По графику тихо',none:'⚪ Не подключены'};
+function told(x){
+  const s=state(x),from=x.song&&folders[x.song];
+  if(s==='play')return '🟢 '+x.song+(x.loc!=='admin'&&from&&!from.includes(CN[x.concept])?' ⚠️ из другой папки: '+from.join(', '):'');
+  if(s==='stop')return '🔴 Плеер открыт, тишина '+(x.quiet>=0?dur(x.quiet):'больше 6 часов');
+  if(s==='rest')return '🌙 По графику сейчас тишина';
+  if(s==='none')return '⚪ На этой локации ещё никто не вошёл';
+  return '🟡 Нет связи '+(x.last?dur((Date.now()-x.last)/1000):'больше 6 часов');
+}
+function makeCard(x){
+  const c=el('div','',$('list')),adm=x.loc==='admin';c.id='c_'+x.loc;
+  const line=el('div','',c);line.className='line';
+  const tick=el('label','',line);tick.className='tick';
+  if(!adm){
+    const ch=el('input','',tick);ch.type='checkbox';ch.setAttribute('aria-label','Выбрать '+x.name);
+    ch.onchange=()=>{ch.checked?picked.add(x.loc):picked.delete(x.loc);groupView()};
+  }
+  const info=el('button','',line);info.className='info';info.setAttribute('aria-expanded','false');
+  el('b',x.name,info);
+  c.st=el('span','',info);c.st.className='st';
+  c.an=el('span','',info);c.an.className='an';c.an.id='a_'+x.loc;c.an.setAttribute('role','status');
+  c.cn=el('span','',info);c.cn.className='cn';
+  const more=el('div','',c);more.className='more';more.hidden=true;
+  info.onclick=()=>{more.hidden=!more.hidden;info.setAttribute('aria-expanded',String(!more.hidden))};
+  const send=async cmd=>{c.an.textContent='⏳ Отправляем…';try{await control([x.loc],{cmd})}catch(e){c.an.textContent='❌ Не отправилось, нажмите ещё раз'}};
+  if(!adm){
+    c.go=el('button','',line);
+    // Кнопка могла смениться прямо под пальцем: выполняем то, что человек видел
+    c.go.onclick=()=>send(Date.now()-(c.flip||0)<1000?c.was:c.go.dataset.cmd);
+    c.con=el('select','',more);c.con.id='k_'+x.loc;c.con.setAttribute('aria-label','Концепция');
+    for(const k in CN)c.con.add(new Option(CN[k],k));
+    c.note=el('div','',more);c.note.className='mu';
+    c.con.onchange=async()=>{
+      const v=c.con.value;c.con.blur();c.con.disabled=true;c.note.textContent='Сохраняем…';
+      try{
+        await api('setConcept',pass,x.loc,v);
+        const d=await api('getStatus',pass),y=d&&d.find(z=>z.loc===x.loc);
+        if(d){status=d;cards()}
+        c.note.textContent=y&&y.concept===v?(y.seen?'✅ Сохранено, плеер переключится за 10–20 секунд':'✅ Сохранено. Плеер переключится, когда выйдет на связь'):'⚠️ Не сохранилось, выберите ещё раз';
+      }catch(e){c.note.textContent='⚠️ Нет связи, проверьте выбор'}
+      c.con.disabled=false;
+    };
+  }
+  const label=el('div','',more),v=el('input','',more);
+  v.type='range';v.min=0;v.max=100;v.setAttribute('aria-label','Громкость');
+  v.oninput=()=>{c.moved=Date.now();label.textContent='Громкость: '+v.value+'%'};
+  v.onchange=()=>{c.moved=Date.now();api('setVolume',pass,x.loc,v.value).catch(()=>{label.textContent='⚠️ Громкость не сохранилась'})};
+  c.vol=[v,label];
+  if(!adm){
+    const g=el('div','',more);g.className='gline';
+    el('button','⏭ Следующая песня',g).onclick=()=>send('next');
+    const u=el('button','Отвязать устройство',g);
+    u.onclick=async()=>{
+      if(!confirm('Отвязать устройство: '+x.name+'?\nПлеер там остановится, нужно будет войти заново.'))return;
+      u.disabled=true;u.textContent='Отвязываем…';
+      try{await api('unbind',pass,x.loc);u.textContent='✅ Отвязано'}
+      catch(e){u.textContent='Ошибка, нажмите ещё раз'}
+      setTimeout(()=>{u.disabled=false;u.textContent='Отвязать устройство'},4000);
+    };
+  }
+  return c;
+}
 function cards(){
-  const names={all:'Все',play:'🟢 Играет',stop:'🔴 Не играет',lost:'🟡 Нет связи'};
+  const halls=status.filter(x=>x.loc!=='admin'),n=k=>halls.filter(x=>state(x)===k).length,find=$('find').value.trim().toLowerCase();
   $('filters').textContent='';
-  for(const k in names){
-    const n=status.filter(x=>k==='all'||state(x)===k).length;
-    const b=el('button',names[k]+' '+n,$('filters'));b.className=view===k?'act':'';
+  for(const k of ['all',...Object.keys(ST)]){
+    const q=k==='all'?halls.length:n(k);
+    if(!q&&view!==k&&(k==='rest'||k==='none'))continue;
+    const b=el('button','',$('filters'));el('b',String(q),b);b.append(k==='all'?'Все залы':ST[k]);
+    b.className=(view===k?'act':'')+(k==='stop'&&q?' warn':'');b.setAttribute('aria-pressed',String(view===k));
     b.onclick=()=>{view=k;cards()};
   }
   status.forEach(x=>{
-    let c=$('c_'+x.loc);
-    if(!c){
-      c=el('div','',$('list'));c.id='c_'+x.loc;
-      el('b',x.name,c);el('div','',c).className='mu';
-      const label=el('div','',c),v=el('input','',c);
-      v.type='range';v.min=0;v.max=100;v.value=x.volume;v.setAttribute('aria-label','Громкость');
-      label.textContent='Громкость: '+x.volume+'%';
-      v.oninput=()=>label.textContent='Громкость: '+v.value+'%';
-      v.onchange=()=>api('setVolume',pass,x.loc,v.value);
-      if(x.loc!=='admin'){
-        const cs=el('select','',c);cs.id='k_'+x.loc;cs.setAttribute('aria-label','Концепция');
-        [['tary','Tary'],['mountain','Tary Горные'],['sandyq','Sandyq'],['madlen','Madlen']].forEach(o=>cs.add(new Option('Музыка: '+o[1],o[0])));
-        cs.value=x.concept;
-        cs.onchange=async()=>{try{await api('setConcept',pass,x.loc,cs.value)}catch(e){alert('Не сохранилось, выберите ещё раз')}cs.blur()};
-        const u=el('button','Отвязать устройство',c);
-        u.onclick=async()=>{
-          u.disabled=true;u.textContent='Отвязываем…';
-          try{await api('unbind',pass,x.loc);u.textContent='✅ Отвязано'}
-          catch(e){u.textContent='Ошибка, нажмите ещё раз'}
-          setTimeout(()=>{u.disabled=false;u.textContent='Отвязать устройство'},4000);
-        };
-      }
+    const c=$('c_'+x.loc)||makeCard(x),s=state(x);
+    c.className='loc s_'+s+' k_'+x.concept+(s==='play'?' live':'');
+    c.style.order=x.loc==='admin'?9:Object.keys(ST).indexOf(s);
+    c.hidden=(x.loc==='admin'?s!=='play'||view!=='all':view!=='all'&&s!==view)||!x.name.toLowerCase().includes(find);
+    c.st.textContent=told(x);c.an.textContent=answer(x);
+    c.cn.textContent=x.loc==='admin'?'':CN[x.concept]+' · 🔊 '+x.volume+'%';
+    if(c.go){
+      const on=s==='play';c.go.hidden=s==='none';c.go.className=on?'go':'go pr';const cmd=on?'pause':'play';if(c.go.dataset.cmd&&c.go.dataset.cmd!==cmd){c.was=c.go.dataset.cmd;c.flip=Date.now()}c.go.dataset.cmd=cmd;
+      c.go.textContent=on?'⏸':'▶';if(!on)el('span',' Включить',c.go).className='w';
+      c.go.setAttribute('aria-label',(on?'Пауза: ':'Включить: ')+x.name);
+      if(document.activeElement!==c.con&&!c.con.disabled)c.con.value=x.concept;
+      if(folderCount)[...c.con.options].forEach(o=>o.text=CN[o.value]+(folderCount[o.value]?' ('+folderCount[o.value]+')':' (пусто)'));
     }
-    const k=$('k_'+x.loc);if(k&&document.activeElement!==k)k.value=x.concept;
-    c.className=x.song?'loc live':'loc';
-    c.hidden=view!=='all'&&state(x)!==view;
-    c.children[1].textContent=x.song?'♪ '+x.song:x.seen?'не играет':'нет связи';
+    if(Date.now()-(c.moved||0)>15000){c.vol[0].value=x.volume;c.vol[1].textContent='Громкость: '+x.volume+'%'}
   });
+  groupView();
 }
+[...$('tabs').children].forEach(b=>b.onclick=()=>{
+  [...$('tabs').children].forEach(y=>{y.className=y===b?'act':'';y.setAttribute('aria-pressed',String(y===b));$('t_'+y.dataset.t).hidden=y!==b});
+  if(b.dataset.t==='asks'&&pass)asks().catch(()=>{});
+});
+$('tabs').children[0].click();
 async function asks(){
   const d=await api('getAsks',pass);
   if(!d)return;
+  $('nask').textContent=d.filter(m=>!m.off).length||'';
   $('marks').textContent=d.length?'':'Просьб пока нет';
-  d.forEach(m=>{const r=el('div','',$('marks'));r.className='row';
-    el('span',m.name+(m.locs.length?' — '+m.locs.join(', '):''),r);
-    el('button',m.off?'Вернуть':'Убрать везде',r).onclick=()=>api('setOff',pass,m.name,!m.off).then(asks);
+  d.sort((a,b)=>a.off-b.off).forEach(m=>{
+    const r=el('div','',$('marks'));r.className='row';
+    el('span',(m.off?'🚫 Убрана: ':'👎 ')+m.name+' · '+(CN[m.c]||'все папки')+(m.locs.length?' — '+m.locs.join(', '):''),r);
+    const act=(text,off)=>{const b=el('button',text,r);b.onclick=()=>{b.disabled=true;api('setOff',pass,m.name,off,m.c).then(asks).catch(()=>{b.disabled=false;alert('Нет связи, нажмите ещё раз')})}};
+    if(m.off)act('Вернуть',false);else{act('Убрать из папки',true);act('Оставить',false)}
   });
 }
 async function report(){
   let d;
   try{d=await api('getStatus',pass)}catch(e){$('err').textContent='Нет связи';return}
   if(!d)return out('Неверный пароль');
-  if($('player').hidden){show('admin');status=d;cards();if(!ticks)loadSchedule().catch(()=>{});if(ticks++%6===0)asks().catch(()=>{})}
+  if($('player').hidden){show('admin');status=d;cards();if(!ticks)loadSchedule().catch(()=>{});else if(ticks%30===0)loadFolders().catch(()=>{});if(ticks++%6===0)asks().catch(()=>{})}
 }
 $('enter').onclick=()=>{
   loc=$('loc').value;pass=$('pass').value.trim();$('err').textContent='Проверка…';
@@ -367,29 +624,34 @@ $('exit').onclick=$('exit2').onclick=()=>{
   try{localStorage.removeItem('pass');localStorage.removeItem('offline_'+loc)}catch(e){}
   out('');
 };
-$('play').onclick=()=>{
-  const a=$('audio');armed=true;awake();
-  const m=mode();last=m;
-  if(m==='off')return quiet();
-  if(m==='night'){const s=by(S.cur);return a.paused||!s||s.name!==cfg.song?playNight():a.pause()}
-  if(cfg&&by(S.cur)&&by(S.cur).name===cfg.song)return nextSong();
-  if(!songs.length){$('title').textContent='В этой концепции пока нет песен';return}
-  if(a.getAttribute('src')&&!by(S.cur))return nextSong();
-  if(a.getAttribute('src'))return a.paused?a.play():a.pause();
-  by(S.cur)&&!by(S.cur).off?playAt(S.cur,S.pos):nextSong();
+$('play').onclick=()=>{if($('audio').paused)start();else hold()};
+$('audio').onplaying=()=>{if(now)$('title').textContent=now;finish('ok')};
+$('pl').onchange=()=>{
+  S.pl=$('pl').value;ready=null;save();count();saveAll();
+  if(busy){again=true;return}
+  if(armed&&mode()==='day'&&(waiting||!$('audio').paused))return nextSong();
+  if($('audio').paused&&mode()==='day')$('title').textContent=idle();
 };
-$('pl').onchange=()=>{S.pl=$('pl').value;ready=null;save()};
-$('dis').onclick=async()=>{
-  const x=by(S.cur);if(!x)return;
-  try{await me('ask',x.name);x.asked=true;draw()}catch(e){alert('Нет связи, нажмите ещё раз')}
+$('audio').onerror=()=>{
+  if(!$('audio').getAttribute('src')||!S.cur)return;
+  const id=S.cur;bad[id]=Date.now();have.delete(id);idb('readwrite',s=>s.delete(id)).catch(()=>{});
+  if(mode()==='night'){$('title').textContent='Ночная песня не воспроизводится';return}
+  nextSong();
 };
+async function dislike(x,on){
+  try{
+    await me('ask',x.name,x.c,on);
+    const y=by(x.id);if(y)y.asked=on;draw();
+  }catch(e){alert('Нет связи, нажмите ещё раз')}
+}
+$('dis').onclick=()=>{const x=by(S.cur);if(x)dislike(x,!x.asked)};
 $('audio').onplay=()=>{awake();setTimeout(beat,500);$('play').textContent='⏸';$('player').classList.add('on')};
 $('audio').onpause=()=>{if(lock&&mode()!=='off')lock.release().catch(()=>{});setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
 $('audio').ontimeupdate=()=>{
   const a=$('audio');$('bar').value=a.currentTime/a.duration||0;
   if(a.currentTime){S.pos=a.currentTime;if(Date.now()-saved>5000){saved=Date.now();save()}}
 };
-$('audio').onended=()=>{S.pos=0;const m=mode();last=m;if(m==='off')quiet();else if(m==='night')playNight();else nextSong()};
+$('audio').onended=()=>{S.pos=0;go()};
 $('from').value=$('to').value=new Date().toLocaleDateString('sv');
 $('rloc').add(new Option('Все локации',''));
 for(const k in LOCS)$('rloc').add(new Option(LOCS[k],k));
