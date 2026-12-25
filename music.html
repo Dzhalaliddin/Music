@@ -2,6 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="music.webmanifest"><link rel="icon" href="music-192.png"><link rel="apple-touch-icon" href="music-192.png"><meta name="theme-color" content="#0a0706">
 <title>SANDYQ MUSIC</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -62,6 +63,7 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
 <canvas id="em"></canvas>
 <main id="main">
 <h1>SANDYQ MUSIC</h1>
+<p id="instp" hidden><button id="inst">📲 Установить приложение</button></p>
 <div class="box" id="login">
   <select id="loc" aria-label="Локация"></select>
   <input type="password" id="pass" placeholder="Пароль">
@@ -135,6 +137,14 @@ const label=n=>loc==='admin'&&CN[ckey(n)]||n;
 const inPl=x=>S.pl?label(x.pl)===S.pl:loc!=='admin';
 const bad={},isBad=id=>Date.now()-(bad[id]||0)<600000;
 let again=false,waiting=false,folders={};
+// Установка как приложение (Windows и Android)
+const isApp=()=>matchMedia('(display-mode: standalone)').matches;
+let offer=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;$('instp').hidden=isApp()});
+addEventListener('appinstalled',()=>{$('instp').hidden=true});
+$('inst').onclick=async()=>{if(!offer)return;const o=offer;offer=null;$('instp').hidden=true;o.prompt();await o.userChoice};
+// В приложении музыка пробует включиться сама
+function autoplay(){if(isApp()&&loc!=='admin')start()}
 function count(){const f=songs.filter(x=>!x.off&&inPl(x));$('saved').textContent='Без интернета доступно: '+f.filter(x=>have.has(x.id)).length+' из '+f.length}
 async function saveAll(){
   if(saving)return;saving=true;
@@ -343,7 +353,7 @@ async function startPlayer(){
     cfg=read('cfg_'+loc,null);last=null;
     await loadList();
     $('title').textContent=idle();
-    ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);beat();
+    ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);await beat();autoplay();
   }catch(e){
     const o=read('offline_'+loc);
     if(o&&o.pass===pass){
@@ -351,7 +361,7 @@ async function startPlayer(){
       show('player');$('place').textContent=o.name;volume(o.volume);
       S=read('state_'+loc,S);songs=o.songs;plan=o.plan;fill();
       $('title').textContent='Нет интернета. Нажмите ▶';ver=null;offline();
-      clearInterval(timer);timer=setInterval(beat,10000);return;
+      clearInterval(timer);timer=setInterval(beat,10000);autoplay();return;
     }
     $('err').textContent='Нет связи, пробуем снова…';
     retry=setTimeout(startPlayer,10000);
@@ -625,7 +635,7 @@ $('exit').onclick=$('exit2').onclick=()=>{
   out('');
 };
 $('play').onclick=()=>{if($('audio').paused)start();else hold()};
-$('audio').onplaying=()=>{if(now)$('title').textContent=now;finish('ok')};
+$('audio').onplaying=()=>{if(now)$('title').textContent=now;if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:now,artist:$('place').textContent,album:document.title,artwork:[{src:'music-512.png',sizes:'512x512',type:'image/png'}]});finish('ok')};
 $('pl').onchange=()=>{
   S.pl=$('pl').value;ready=null;save();count();saveAll();
   if(busy){again=true;return}
