@@ -36,7 +36,7 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
 @media(prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
 
 .wide h1{font-size:30px}.wide h1 img{width:110px}
-.top{display:flex;justify-content:center;gap:8px;margin:12px 0}.top button{padding:8px 16px;font-size:14px}
+.top{flex-wrap:wrap;display:flex;justify-content:center;gap:8px;margin:12px 0}.top button{padding:8px 16px;font-size:14px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0 16px}.tabs button{flex:1 0 auto;padding:12px 14px}
 #nask:not(:empty){background:#e5383b;color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;font-size:13px}
 #filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -86,7 +86,8 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
   <p class="mu" id="vol"></p><button id="exit">Выйти</button><audio id="audio"></audio>
 </div>
 <div id="admin" hidden>
-  <div class="top"><button id="own">Включить у себя</button><button id="exit2">Выйти</button></div>
+  <div class="top"><button id="own">Включить у себя</button><button id="resong">🔄 Обновить песни</button><button id="exit2">Выйти</button></div>
+  <div class="box" id="resout" role="status" hidden style="text-align:left;margin:0 0 12px"></div>
   <div class="tabs" id="tabs"><button data-t="halls">Залы</button><button data-t="plan">Расписание</button><button data-t="asks">Просьбы<span id="nask"></span></button><button data-t="rep">Отчёт</button></div>
   <section id="t_halls">
     <div id="filters"></div>
@@ -615,6 +616,24 @@ function cards(){
   if(b.dataset.t==='asks'&&pass)asks().catch(()=>{});
 });
 $('tabs').children[0].click();
+$('resong').onclick=async()=>{
+  const b=$('resong'),o=$('resout');b.disabled=true;o.hidden=false;o.textContent='Читаем папки на Диске…';
+  try{
+    const d=await api('refresh',pass);if(!d)throw 0;
+    o.textContent='';
+    d.forEach(x=>{
+      const r=el('div','',o);r.className='row';
+      let t=!x.found?'❌ '+CN[x.c]+': папка не найдена или нет доступа':(x.songs?'✅ ':'⚠️ ')+CN[x.c]+': песен '+x.songs;
+      if(x.off)t+=', из них убрано '+x.off;
+      if(x.skipped&&x.skipped.length)t+='. Не mp3, не играют: '+x.skipped.join(', ');
+      el('span',t,r);
+      if(x.url){const a=el('a','Открыть папку',r);a.href=x.url;a.target='_blank';a.rel='noopener';a.style.color='var(--gd)'}
+    });
+    el('button','Закрыть',o).onclick=()=>{o.hidden=true};
+    loadFolders().catch(()=>{});
+  }catch(e){o.textContent='❌ Не получилось. Проверьте интернет и новую версию Code.gs'}
+  b.disabled=false;
+};
 async function asks(){
   const d=await api('getAsks',pass);
   if(!d)return;
