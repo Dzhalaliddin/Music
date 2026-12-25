@@ -58,6 +58,10 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
   <div class="box"><button class="pr" id="own">Включить у себя</button> <button id="exit2">Выйти</button></div>
   <h2>Сейчас в залах</h2><p id="filters"></p><div id="list"></div>
   <h2>Песни по расписанию</h2><div class="box"><input type="time" id="stime" class="sel"><select id="ssong" aria-label="Песня"></select><select id="sloc" aria-label="Где"></select><button id="sadd" class="pr">Добавить</button><div id="sched"></div></div>
+  <h2>График работы</h2><div class="box"><select id="hloc" aria-label="Локация графика"></select>
+  <p>Музыка с <input type="time" id="hstart" class="sel"> до <input type="time" id="hend" class="sel"></p>
+  <p>Ночная песня после закрытия: <select id="hsong"></select> до <input type="time" id="hnight" class="sel"></p>
+  <button id="hsave" class="pr">Сохранить</button><div id="hlist"></div></div>
   <h2>Просят убрать</h2><div class="box" id="marks"></div>
   <h2>Отчёт в Excel</h2><div class="box"><select id="rloc" aria-label="Локация отчёта"></select><input type="date" id="from" class="sel"> <input type="date" id="to" class="sel"> <button id="calc" class="pr">Скачать</button></div>
 </div>
@@ -65,12 +69,12 @@ table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}td{padd
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxNeNP1nMAOXNOa4ZMt6Epl0LG2Bk-qC9VyF-xoXU7y80wv3ueAcu6tv6O3NBwuMNlI/exec';
-const LOCS={air1:'Тары Аэропорт, внутренний рейс',air2:'Тары Аэропорт, международный рейс',charyn:'Тары Чарын',kainar:'Тары Кайнар',ayusai:'Тары Аюсай',semey:'Тары Семей',kolsai:'Тары Кольсай',saraishyk:'Тары Сарайшык',abylaikhan:'Тары Абылайхана',taraz:'Тары Тараз',turkistan:'Тары Туркестан',europa:'Тары Европа Сити',burabai:'Тары Бурабай',kutarys:'Тары Кутарыс',dendro:'Тары Дендро',shopan:'Кафе Шопан',admin:'Администратор'};
+const LOCS={air1:'Тары Аэропорт, внутренний рейс',air2:'Тары Аэропорт, международный рейс',charyn:'Тары Чарын',kainar:'Тары Кайнар',ayusai:'Тары Аюсай',semey:'Тары Семей',kolsai:'Тары Кольсай',saraishyk:'Тары Сарайшык',abylaikhan:'Тары Абылайхана',taraz:'Тары Тараз',turkistan:'Тары Туркестан',europa:'Тары Европа Сити',burabai:'Тары Бурабай',kutarys:'Тары Кутарыс',dendro:'Тары Дендро',shopan:'Кафе Шопан',sandyq:'Sandyq Almaty',sandyq_astana:'Sandyq Astana',sandyq_kainar:'Sandyq Kainar',sandyq_turkestan:'Sandyq Turkestan',madlen:'Madlen 16 мкр',madlen_plaza:'Madlen Плаза',madlen_otau:'Madlen Отау',madlen_citymall:'Madlen Сити Мол',madlen_airport:'Madlen Аэропорт 1/2',madlen_kolos:'Madlen Колос',madlen_hyperhouse:'Madlen Гиперхаус',madlen_kazieva:'Madlen Казиева',madlen_tennis:'Madlen Теннисный корт',madlen_kutarys:'Madlen Кутарыс',madlen_bakyt:'Madlen Бакыт',madlen_nursat:'Madlen Нурсат Аллея',madlen_paluba:'Madlen Палуба',madlen_18mkr:'Madlen 18 мкр',madlen_yangi:'Madlen Янги Шахар',madlen_kenbaba:'Madlen Кен баба',madlen_m3:'Madlen М-3',madlen_11mkr:'Madlen 11 мкр',madlen_flora:'Madlen Флора',admin:'Администратор'};
 const $=id=>document.getElementById(id);
 let loc,pass,dev,songs=[],i=0,busy=false,now='',ready=null,timer,atimer,ver,view='all',status=[],ticks=0;
 try{dev=localStorage.getItem('device')}catch(e){}
 if(!dev){dev=Date.now()+'-'+Math.random().toString(36).slice(2);try{localStorage.setItem('device',dev)}catch(e){}}
-for(const k in LOCS)$('loc').add(new Option(LOCS[k],k));
+for(const k in LOCS)if(!k.startsWith('madlen'))$('loc').add(new Option(LOCS[k],k));
 try{$('loc').value=localStorage.getItem('loc')||'air1'}catch(e){}
 
 let netdown=false,have=new Set(),saving=false,sending=false;
@@ -121,22 +125,56 @@ function show(id){
 }
 function volume(v){$('audio').volume=v/100;$('vol').textContent='Громкость: '+v+'%'}
 function out(text){
-  clearInterval(timer);clearInterval(atimer);
+  clearInterval(timer);clearInterval(atimer);armed=false;last=null;
   $('audio').pause();$('audio').removeAttribute('src');now='';ready=null;
   show('login');$('err').textContent=text;
 }
 let S={pl:'',qs:{},cur:'',pos:0},retry,saved=0,plan=[],fired={},lock=null,sched=[];
 const almaty=o=>new Date().toLocaleString('sv-SE',Object.assign({timeZone:'Asia/Almaty'},o));
 setInterval(()=>{
-  if(busy||$('player').hidden||$('audio').paused)return;
+  if(busy||$('player').hidden||$('audio').paused||mode()==='night')return;
   const t=almaty({hour:'2-digit',minute:'2-digit'}),day=almaty({dateStyle:'short'});
   for(const x of plan){
     const key=day+t+x.name,s=songs.find(y=>y.name===x.name&&!y.off);
     if(x.time===t&&s&&!fired[key]){fired[key]=1;playAt(s.id);break}
   }
 },5000);
+let cfg=null,armed=false,last=null,hours={};
+const inside=(t,a,b)=>a<b?t>=a&&t<b:t>=a||t<b;
+function mode(){
+  if(!cfg)return 'day';
+  const t=almaty({hour:'2-digit',minute:'2-digit'});
+  if(cfg.song&&inside(t,cfg.end,cfg.nightEnd))return 'night';
+  return inside(t,cfg.start,cfg.end)?'day':'off';
+}
+function playNight(){const s=songs.find(x=>x.name===cfg.song&&!x.off);if(s)playAt(s.id);else $('audio').pause()}
+function quiet(){clearTimeout(retry);$('audio').pause();awake();$('title').textContent='Тишина по графику. Включится в '+cfg.start}
+function applyMode(){
+  if($('player').hidden||busy)return;
+  const m=mode();if(m===last)return;
+  last=m;draw();
+  if(!armed)return;
+  if(m==='off')quiet();else if(m==='night')playNight();else nextSong();
+}
+setInterval(applyMode,5000);
+function drawHours(){
+  $('hlist').textContent='';
+  for(const k in hours){
+    const c=hours[k],r=el('div','',$('hlist'));r.className='row';
+    el('span',(k==='all'?'Все локации':LOCS[k])+': '+c.start+'–'+c.end+(c.song?', ночью '+c.song+' до '+c.nightEnd:''),r);
+    el('button','Удалить',r).onclick=()=>{const n=Object.assign({},hours);delete n[k];saveHours(n)};
+  }
+}
+async function saveHours(n){
+  try{await api('setHours',pass,n);hours=n;drawHours()}catch(e){alert('Не сохранилось, попробуйте ещё раз')}
+}
+$('hsave').onclick=()=>{
+  const c={start:$('hstart').value,end:$('hend').value,song:$('hsong').value,nightEnd:$('hnight').value};
+  if(!c.start||!c.end||(c.song&&!c.nightEnd))return alert('Заполните время');
+  saveHours(Object.assign({},hours,{[$('hloc').value]:c}));
+};
 async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('audio').paused)awake()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(armed||!$('audio').paused))awake()});
 function drawSchedule(){
   $('sched').textContent='';
   sched.sort((a,b)=>a.time.localeCompare(b.time)).forEach((x,n)=>{
@@ -156,6 +194,11 @@ async function loadSchedule(){
   $('sloc').textContent='';$('sloc').add(new Option('Все локации',''));
   for(const k in LOCS)if(k!=='admin')$('sloc').add(new Option(LOCS[k],k));
   sched=await api('getSchedule','admin',pass,dev);drawSchedule();
+  $('hsong').textContent='';$('hsong').add(new Option('нет',''));
+  [...$('ssong').options].forEach(o=>$('hsong').add(new Option(o.value,o.value)));
+  $('hloc').textContent='';$('hloc').add(new Option('Все локации','all'));
+  for(const k in LOCS)if(k!=='admin')$('hloc').add(new Option(LOCS[k],k));
+  hours=await api('getHours',pass)||{};drawHours();
 }
 $('sadd').onclick=()=>{
   if(!$('stime').value||!$('ssong').value)return alert('Укажите время и песню');
@@ -164,7 +207,7 @@ $('sadd').onclick=()=>{
 const save=()=>{try{localStorage.setItem('state_'+loc,JSON.stringify(S))}catch(e){}};
 const by=id=>songs.find(x=>x.id===id);
 function queue(){
-  const ok=new Set(songs.filter(x=>!x.off&&(!netdown||have.has(x.id))&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
+  const ok=new Set(songs.filter(x=>!x.off&&!(cfg&&x.name===cfg.song)&&(!netdown||have.has(x.id))&&(!S.pl||x.pl===S.pl)).map(x=>x.id));
   let q=(S.qs[S.pl]||[]).filter(id=>ok.has(id)&&id!==S.cur);
   if(!q.length)q=[...ok].filter(id=>id!==S.cur||ok.size===1).sort(()=>Math.random()-.5);
   return S.qs[S.pl]=q;
@@ -196,13 +239,14 @@ async function startPlayer(){
     try{S=JSON.parse(localStorage.getItem('state_'+loc))||S}catch(e){}
     $('title').textContent='Загружаем песни…';
     await localSongs();
+    cfg=read('cfg_'+loc,null);last=null;
     await loadList();
     $('title').textContent='Нажмите ▶';
     ver=undefined;clearInterval(timer);timer=setInterval(beat,10000);beat();
   }catch(e){
     const o=read('offline_'+loc);
     if(o&&o.pass===pass){
-      await localSongs();netdown=true;
+      await localSongs();netdown=true;cfg=read('cfg_'+loc,null);last=null;
       show('player');$('place').textContent=o.name;volume(o.volume);
       S=read('state_'+loc,S);songs=o.songs;plan=o.plan;fill();
       $('title').textContent='Нет интернета. Нажмите ▶';
@@ -217,6 +261,7 @@ async function beat(){
     const r=await me('ping',$('audio').paused?'':now);
     if(!r.ok)return out('Доступ отключён, войдите снова');
     volume(r.volume);
+    cfg=r.cfg;write('cfg_'+loc,cfg);applyMode();
     if(ver!==undefined&&r.ver!==ver)await loadList();
     ver=r.ver;flush();saveAll();
   }catch(e){}
@@ -270,6 +315,10 @@ function cards(){
       v.oninput=()=>label.textContent='Громкость: '+v.value+'%';
       v.onchange=()=>api('setVolume',pass,x.loc,v.value);
       if(x.loc!=='admin'){
+        const cs=el('select','',c);cs.id='k_'+x.loc;cs.setAttribute('aria-label','Концепция');
+        [['tary','Tary'],['mountain','Tary Горные'],['sandyq','Sandyq'],['madlen','Madlen']].forEach(o=>cs.add(new Option('Музыка: '+o[1],o[0])));
+        cs.value=x.concept;
+        cs.onchange=async()=>{try{await api('setConcept',pass,x.loc,cs.value)}catch(e){alert('Не сохранилось, выберите ещё раз')}cs.blur()};
         const u=el('button','Отвязать устройство',c);
         u.onclick=async()=>{
           u.disabled=true;u.textContent='Отвязываем…';
@@ -279,6 +328,7 @@ function cards(){
         };
       }
     }
+    const k=$('k_'+x.loc);if(k&&document.activeElement!==k)k.value=x.concept;
     c.className=x.song?'loc live':'loc';
     c.hidden=view!=='all'&&state(x)!==view;
     c.children[1].textContent=x.song?'♪ '+x.song:x.seen?'не играет':'нет связи';
@@ -314,7 +364,11 @@ $('exit').onclick=$('exit2').onclick=()=>{
   out('');
 };
 $('play').onclick=()=>{
-  const a=$('audio');
+  const a=$('audio');armed=true;awake();
+  const m=mode();last=m;
+  if(m==='off')return quiet();
+  if(m==='night'){const s=by(S.cur);return a.paused||!s||s.name!==cfg.song?playNight():a.pause()}
+  if(cfg&&by(S.cur)&&by(S.cur).name===cfg.song)return nextSong();
   if(a.getAttribute('src'))return a.paused?a.play():a.pause();
   by(S.cur)&&!by(S.cur).off?playAt(S.cur,S.pos):nextSong();
 };
@@ -324,12 +378,12 @@ $('dis').onclick=async()=>{
   try{await me('ask',x.name);x.asked=true;draw()}catch(e){alert('Нет связи, нажмите ещё раз')}
 };
 $('audio').onplay=()=>{awake();setTimeout(beat,500);$('play').textContent='⏸';$('player').classList.add('on')};
-$('audio').onpause=()=>{if(lock)lock.release().catch(()=>{});setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
+$('audio').onpause=()=>{if(lock&&mode()!=='off')lock.release().catch(()=>{});setTimeout(beat,500);$('play').textContent='▶';$('player').classList.remove('on');save()};
 $('audio').ontimeupdate=()=>{
   const a=$('audio');$('bar').value=a.currentTime/a.duration||0;
   if(a.currentTime){S.pos=a.currentTime;if(Date.now()-saved>5000){saved=Date.now();save()}}
 };
-$('audio').onended=()=>{S.pos=0;nextSong()};
+$('audio').onended=()=>{S.pos=0;const m=mode();last=m;if(m==='off')quiet();else if(m==='night')playNight();else nextSong()};
 $('from').value=$('to').value=new Date().toLocaleDateString('sv');
 $('rloc').add(new Option('Все локации',''));
 for(const k in LOCS)$('rloc').add(new Option(LOCS[k],k));
